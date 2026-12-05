@@ -24,7 +24,7 @@ import style
 st.set_page_config(page_title="Factur-Ahead", page_icon=":material/receipt_long:", layout="wide")
 style.apply_style()
 
-VIEWS = Path(__file__).parent / "views"
+VIEWS = Path(__file__).resolve().parent / "views"  # absolute: Streamlit Cloud runs from the repo root
 # (file, menu title, Material icon) in the order of the demo
 PAGES = [
     ("1_health_check.py", "Health check", ":material/monitor_heart:"),

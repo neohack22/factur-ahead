@@ -259,7 +259,7 @@ def scores() -> pd.DataFrame:
 # ─── Real run + Langfuse link ───────────────────────────────────────────────
 # Credentials are NOT copied anywhere: locally they come from the agents' .env at the repo root
 # (read, never modified); on Streamlit Cloud from the app's Secrets. Same variable names.
-ENV_FILE = os.path.join(os.path.dirname(__file__), "..", ".env")
+ENV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")  # absolute, whatever the cwd
 
 
 def setting(name: str, default: str | None = None) -> str | None:
