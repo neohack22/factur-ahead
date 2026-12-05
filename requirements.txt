@@ -1,8 +1,14 @@
 numpy>=1.26
 pandas>=2.1
 torch>=2.4
-timestral @ git+https://github.com/mistralai/timestral.git
 mistralai>=1.0
 langfuse>=2.50
 clickhouse-connect>=0.7
 python-dotenv>=1.0
+pyarrow
+python-dotenv
+mistralai>=1.2
+langfuse>=3.0
+timestral @ https://github.com/mistralai/timestral/archive/refs/heads/main.zip
+# optional, for CH_LOCAL=1 (embedded ClickHouse)
+chdb; platform_system != "Windows"
