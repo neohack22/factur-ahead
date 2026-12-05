@@ -1,0 +1,49 @@
+zone,quarter,quarter_start,on_time_pct
+France,2022-Q1,2022-01-01,36.7
+France,2022-Q2,2022-04-01,39.1
+France,2022-Q3,2022-07-01,41.3
+France,2022-Q4,2022-10-01,45.5
+France,2023-Q1,2023-01-01,47.4
+France,2023-Q2,2023-04-01,49.3
+France,2023-Q3,2023-07-01,49.2
+France,2023-Q4,2023-10-01,48.3
+France,2024-Q1,2024-01-01,48.1
+France,2024-Q2,2024-04-01,48.7
+France,2024-Q3,2024-07-01,47.8
+France,2024-Q4,2024-10-01,46.2
+France,2025-Q1,2025-01-01,43.8
+France,2025-Q2,2025-04-01,45.2
+France,2025-Q3,2025-07-01,44.8
+France,2025-Q4,2025-10-01,47
+Europe,2022-Q1,2022-01-01,48.2
+Europe,2022-Q2,2022-04-01,48.4
+Europe,2022-Q3,2022-07-01,48.3
+Europe,2022-Q4,2022-10-01,48.7
+Europe,2023-Q1,2023-01-01,49
+Europe,2023-Q2,2023-04-01,49.9
+Europe,2023-Q3,2023-07-01,49.7
+Europe,2023-Q4,2023-10-01,49.7
+Europe,2024-Q1,2024-01-01,50.4
+Europe,2024-Q2,2024-04-01,50.5
+Europe,2024-Q3,2024-07-01,50.6
+Europe,2024-Q4,2024-10-01,50.2
+Europe,2025-Q1,2025-01-01,50.1
+Europe,2025-Q2,2025-04-01,50.4
+Europe,2025-Q3,2025-07-01,49.7
+Europe,2025-Q4,2025-10-01,50.3
+Écart France − Europe,2022-Q1,2022-01-01,-11.5
+Écart France − Europe,2022-Q2,2022-04-01,-9.3
+Écart France − Europe,2022-Q3,2022-07-01,-7
+Écart France − Europe,2022-Q4,2022-10-01,-3.2
+Écart France − Europe,2023-Q1,2023-01-01,-1.6
+Écart France − Europe,2023-Q2,2023-04-01,-0.6
+Écart France − Europe,2023-Q3,2023-07-01,-0.5
+Écart France − Europe,2023-Q4,2023-10-01,-1.4
+Écart France − Europe,2024-Q1,2024-01-01,-2.3
+Écart France − Europe,2024-Q2,2024-04-01,-1.8
+Écart France − Europe,2024-Q3,2024-07-01,-2.8
+Écart France − Europe,2024-Q4,2024-10-01,-4
+Écart France − Europe,2025-Q1,2025-01-01,-6.3
+Écart France − Europe,2025-Q2,2025-04-01,-5.2
+Écart France − Europe,2025-Q3,2025-07-01,-4.9
+Écart France − Europe,2025-Q4,2025-10-01,-3.3

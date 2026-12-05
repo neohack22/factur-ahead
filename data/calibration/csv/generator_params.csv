@@ -1,0 +1,40 @@
+use_case,param_key,value,unit,origin,comment
+UC1 Trésorerie,dso_net_jours,43.184477,jours de CA,"Insee 2024, p. 18",Délai client moyen net des acomptes
+UC1 Trésorerie,dso_brut_jours,55.380225,jours de CA,"Insee 2024, p. 18",Délai client brut
+UC1 Trésorerie,dpo_net_jours,61.18808,jours d'achats,"Insee 2024, p. 18",Délai fournisseur moyen net
+UC1 Trésorerie,dpo_pme_bdf_jours,50,jours d'achats,"BdF 2024, p. 7",DPO des PME hors micro (approche micro)
+UC1 Trésorerie,dso_toutes_entreprises_bdf_jours,28,jours de CA,"BdF 2024, p. 17",DSO France entière
+UC1 Trésorerie,retard_moyen_jours,13.4,jours,"Altares T4 2025, p. 15",Retard moyen au-delà de l'échéance
+UC1 Trésorerie,retard_commerce_jours,12.3,jours,Altares T4 2025,Si PME du commerce (cohérent avec M5)
+UC1 Trésorerie,retard_industrie_jours,11.2,jours,Altares T4 2025,
+UC1 Trésorerie,retard_services_entreprises_jours,18.4,jours,Altares T4 2025,Secteur en forte dégradation
+UC1 Trésorerie,retard_client_grand_compte_jours,20.9,jours,"Altares T4 2025, p. 15",Clients de 1 000 salariés et +
+UC1 Trésorerie,retard_client_pme_jours,12.1,jours,"Altares T4 2025, p. 15",Clients de 10 à 49 salariés
+UC1 Trésorerie,part_payeurs_sans_retard,0.47,%,"Altares T4 2025, p. 15",Part des clients qui paient à l'échéance
+UC1 Trésorerie,part_grands_retards_30j,0.086,%,"BdF 2025, p. 7",Clients à plus de 30 jours de retard
+UC1 Trésorerie,delai_client_etat_jours,15.9,jours,"DGFiP 2025, p. 25",Si la PME facture l'État
+UC1 Trésorerie,delai_client_collectivite_jours,18.9,jours,"DGFiP 2025, p. 34",
+UC1 Trésorerie,delai_client_hopital_jours,70.2,jours,"DGFiP 2025, p. 37",
+UC1 Trésorerie,echeance_contractuelle_jours,45,jours,Hypothèse,Échéance facture standard ; le retard s'y ajoute
+UC1 Trésorerie,part_clients_derive,0.1,%,Hypothèse,"Clients qui dérivent vers des retards (cohérent avec les 10 % qui se dégradent, p. 4)"
+UC1 Trésorerie,seuil_tresorerie_alerte_eur,20000,€,Hypothèse,Seuil d'alerte trésorerie
+UC5 SIG,ratio_achats_ca,0.732534,ratio,"Insee 2024, p. 18",Achats et charges externes / CA (ordre de grandeur macro)
+UC5 SIG,taux_marge_alimentaire,0.25,%,Hypothèse,Taux de marge commerciale par catégorie M5
+UC5 SIG,taux_marge_maison,0.35,%,Hypothèse,
+UC5 SIG,taux_marge_loisirs,0.4,%,Hypothèse,
+UC5 SIG,part_achats_usd,0.2,%,Hypothèse,Part des achats facturés en USD (table exchange_rate)
+UC5 SIG,charges_personnel_pct_ca,0.15,%,Hypothèse,Pour passer de la VA à l'EBE
+UC5 SIG,impots_taxes_pct_ca,0.02,%,Hypothèse,
+UC5 SIG,taux_tva,0.2,%,Taux normal,UC4 aussi
+UC6 Acomptes,part_acomptes_recus_ca,0.033877,%,"Insee 2024, p. 18",Part du CA facturé en acompte (type 386)
+UC6 Acomptes,part_acomptes_verses_achats,0.012314,%,"Insee 2024, p. 18",Côté fournisseurs
+UC6 Acomptes,nb_acomptes_non_factures_injectes,8,nombre,Hypothèse,Encaissements sans facture 386 (examen de l'évaluation)
+UC6 Acomptes,nb_factures_finales_erronees,4,nombre,Hypothèse,Cas 21 mal construits
+UC3 Fraude,nb_fraudes_injectees,12,nombre,Hypothèse,"IBAN changé, doublon, montant x5"
+UC3 Fraude,seuil_score_anomalie,0.9,score,Hypothèse,Seuil Timestral pour déclencher une alerte
+UC2 Rejets,taux_rejet_base,0.03,%,Hypothèse,Pas de donnée publique dans le rapport
+UC2 Rejets,nb_plateformes_agreees,120,nombre,"DGFiP, p. 49",Pour simuler plusieurs PA
+Global,nb_pme_simulees,50,nombre,Hypothèse,Portefeuille d'un cabinet comptable
+Global,nb_annees_historique,3,années,Hypothèse,
+Global,seuil_stop_and_ask_eur,10000,€,Hypothèse,"Au-delà, l'agent demande à l'humain"
+Global,horizon_prevision_jours,28,jours,Hypothèse,Horizon Timestral et du backtest

@@ -2,7 +2,9 @@
 __pycache__/
 *.pyc
 .env
-data/
+data/*
+!data/calibration/
 *.parquet
 *.csv
+!data/calibration/csv/*.csv
 .DS_Store

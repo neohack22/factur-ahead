@@ -1,0 +1,161 @@
+sector,quarter,quarter_start,late_days
+Construction,2022-Q1,2022-01-01,10.6
+Construction,2022-Q2,2022-04-01,9.9
+Construction,2022-Q3,2022-07-01,10.2
+Construction,2022-Q4,2022-10-01,10.2
+Construction,2023-Q1,2023-01-01,9.9
+Construction,2023-Q2,2023-04-01,10.4
+Construction,2023-Q3,2023-07-01,11.2
+Construction,2023-Q4,2023-10-01,11.8
+Construction,2024-Q1,2024-01-01,11.7
+Construction,2024-Q2,2024-04-01,11.6
+Construction,2024-Q3,2024-07-01,11.4
+Construction,2024-Q4,2024-10-01,11.5
+Construction,2025-Q1,2025-01-01,11.2
+Construction,2025-Q2,2025-04-01,11
+Construction,2025-Q3,2025-07-01,10.8
+Construction,2025-Q4,2025-10-01,10.8
+Commerce,2022-Q1,2022-01-01,12.3
+Commerce,2022-Q2,2022-04-01,11.8
+Commerce,2022-Q3,2022-07-01,12.4
+Commerce,2022-Q4,2022-10-01,11.6
+Commerce,2023-Q1,2023-01-01,11.4
+Commerce,2023-Q2,2023-04-01,11.4
+Commerce,2023-Q3,2023-07-01,11.4
+Commerce,2023-Q4,2023-10-01,11.5
+Commerce,2024-Q1,2024-01-01,11.1
+Commerce,2024-Q2,2024-04-01,11.7
+Commerce,2024-Q3,2024-07-01,12
+Commerce,2024-Q4,2024-10-01,12.7
+Commerce,2025-Q1,2025-01-01,13
+Commerce,2025-Q2,2025-04-01,13
+Commerce,2025-Q3,2025-07-01,12.9
+Commerce,2025-Q4,2025-10-01,12.3
+Industrie,2022-Q1,2022-01-01,11
+Industrie,2022-Q2,2022-04-01,10.7
+Industrie,2022-Q3,2022-07-01,10.9
+Industrie,2022-Q4,2022-10-01,10.6
+Industrie,2023-Q1,2023-01-01,10.5
+Industrie,2023-Q2,2023-04-01,10.6
+Industrie,2023-Q3,2023-07-01,10.6
+Industrie,2023-Q4,2023-10-01,10.9
+Industrie,2024-Q1,2024-01-01,10.7
+Industrie,2024-Q2,2024-04-01,10.7
+Industrie,2024-Q3,2024-07-01,10.8
+Industrie,2024-Q4,2024-10-01,11.2
+Industrie,2025-Q1,2025-01-01,11.2
+Industrie,2025-Q2,2025-04-01,11.6
+Industrie,2025-Q3,2025-07-01,11.5
+Industrie,2025-Q4,2025-10-01,11.2
+Information & communication,2022-Q1,2022-01-01,12.8
+Information & communication,2022-Q2,2022-04-01,12.8
+Information & communication,2022-Q3,2022-07-01,13.9
+Information & communication,2022-Q4,2022-10-01,13.5
+Information & communication,2023-Q1,2023-01-01,13.9
+Information & communication,2023-Q2,2023-04-01,15
+Information & communication,2023-Q3,2023-07-01,14.9
+Information & communication,2023-Q4,2023-10-01,14.8
+Information & communication,2024-Q1,2024-01-01,14.5
+Information & communication,2024-Q2,2024-04-01,16.7
+Information & communication,2024-Q3,2024-07-01,17.5
+Information & communication,2024-Q4,2024-10-01,18.6
+Information & communication,2025-Q1,2025-01-01,19.6
+Information & communication,2025-Q2,2025-04-01,19.8
+Information & communication,2025-Q3,2025-07-01,19.2
+Information & communication,2025-Q4,2025-10-01,19.6
+Transport & logistique,2022-Q1,2022-01-01,16.3
+Transport & logistique,2022-Q2,2022-04-01,15.6
+Transport & logistique,2022-Q3,2022-07-01,16.2
+Transport & logistique,2022-Q4,2022-10-01,15.6
+Transport & logistique,2023-Q1,2023-01-01,15.5
+Transport & logistique,2023-Q2,2023-04-01,15.7
+Transport & logistique,2023-Q3,2023-07-01,15.6
+Transport & logistique,2023-Q4,2023-10-01,15.8
+Transport & logistique,2024-Q1,2024-01-01,15.7
+Transport & logistique,2024-Q2,2024-04-01,16.3
+Transport & logistique,2024-Q3,2024-07-01,16.5
+Transport & logistique,2024-Q4,2024-10-01,16.8
+Transport & logistique,2025-Q1,2025-01-01,17.3
+Transport & logistique,2025-Q2,2025-04-01,17.1
+Transport & logistique,2025-Q3,2025-07-01,16.9
+Transport & logistique,2025-Q4,2025-10-01,16
+Activités d'assurance et financières,2022-Q1,2022-01-01,10.9
+Activités d'assurance et financières,2022-Q2,2022-04-01,10.7
+Activités d'assurance et financières,2022-Q3,2022-07-01,11.8
+Activités d'assurance et financières,2022-Q4,2022-10-01,11.5
+Activités d'assurance et financières,2023-Q1,2023-01-01,12.9
+Activités d'assurance et financières,2023-Q2,2023-04-01,13.3
+Activités d'assurance et financières,2023-Q3,2023-07-01,12
+Activités d'assurance et financières,2023-Q4,2023-10-01,12.2
+Activités d'assurance et financières,2024-Q1,2024-01-01,12.2
+Activités d'assurance et financières,2024-Q2,2024-04-01,15.1
+Activités d'assurance et financières,2024-Q3,2024-07-01,16.3
+Activités d'assurance et financières,2024-Q4,2024-10-01,18.1
+Activités d'assurance et financières,2025-Q1,2025-01-01,19.9
+Activités d'assurance et financières,2025-Q2,2025-04-01,20.3
+Activités d'assurance et financières,2025-Q3,2025-07-01,19.9
+Activités d'assurance et financières,2025-Q4,2025-10-01,19.4
+Services aux entreprises,2022-Q1,2022-01-01,12.7
+Services aux entreprises,2022-Q2,2022-04-01,11.9
+Services aux entreprises,2022-Q3,2022-07-01,13
+Services aux entreprises,2022-Q4,2022-10-01,12.5
+Services aux entreprises,2023-Q1,2023-01-01,13.4
+Services aux entreprises,2023-Q2,2023-04-01,13.7
+Services aux entreprises,2023-Q3,2023-07-01,13.7
+Services aux entreprises,2023-Q4,2023-10-01,14.2
+Services aux entreprises,2024-Q1,2024-01-01,14.3
+Services aux entreprises,2024-Q2,2024-04-01,15.5
+Services aux entreprises,2024-Q3,2024-07-01,16.1
+Services aux entreprises,2024-Q4,2024-10-01,17.3
+Services aux entreprises,2025-Q1,2025-01-01,19.1
+Services aux entreprises,2025-Q2,2025-04-01,19.2
+Services aux entreprises,2025-Q3,2025-07-01,18.9
+Services aux entreprises,2025-Q4,2025-10-01,18.4
+Services aux particuliers,2022-Q1,2022-01-01,14.3
+Services aux particuliers,2022-Q2,2022-04-01,14.1
+Services aux particuliers,2022-Q3,2022-07-01,15.4
+Services aux particuliers,2022-Q4,2022-10-01,13.7
+Services aux particuliers,2023-Q1,2023-01-01,13.7
+Services aux particuliers,2023-Q2,2023-04-01,13.8
+Services aux particuliers,2023-Q3,2023-07-01,14
+Services aux particuliers,2023-Q4,2023-10-01,14.3
+Services aux particuliers,2024-Q1,2024-01-01,14.4
+Services aux particuliers,2024-Q2,2024-04-01,14.5
+Services aux particuliers,2024-Q3,2024-07-01,14.5
+Services aux particuliers,2024-Q4,2024-10-01,16
+Services aux particuliers,2025-Q1,2025-01-01,16.3
+Services aux particuliers,2025-Q2,2025-04-01,16
+Services aux particuliers,2025-Q3,2025-07-01,15.3
+Services aux particuliers,2025-Q4,2025-10-01,13.3
+"Hébergement, restauration, débits de boisson",2022-Q1,2022-01-01,17.5
+"Hébergement, restauration, débits de boisson",2022-Q2,2022-04-01,16.2
+"Hébergement, restauration, débits de boisson",2022-Q3,2022-07-01,16.9
+"Hébergement, restauration, débits de boisson",2022-Q4,2022-10-01,16
+"Hébergement, restauration, débits de boisson",2023-Q1,2023-01-01,16.5
+"Hébergement, restauration, débits de boisson",2023-Q2,2023-04-01,16.6
+"Hébergement, restauration, débits de boisson",2023-Q3,2023-07-01,16.8
+"Hébergement, restauration, débits de boisson",2023-Q4,2023-10-01,16.5
+"Hébergement, restauration, débits de boisson",2024-Q1,2024-01-01,15.9
+"Hébergement, restauration, débits de boisson",2024-Q2,2024-04-01,16
+"Hébergement, restauration, débits de boisson",2024-Q3,2024-07-01,14.5
+"Hébergement, restauration, débits de boisson",2024-Q4,2024-10-01,15.3
+"Hébergement, restauration, débits de boisson",2025-Q1,2025-01-01,15.6
+"Hébergement, restauration, débits de boisson",2025-Q2,2025-04-01,17.3
+"Hébergement, restauration, débits de boisson",2025-Q3,2025-07-01,16.6
+"Hébergement, restauration, débits de boisson",2025-Q4,2025-10-01,14.8
+Ensemble,2022-Q1,2022-01-01,12.1
+Ensemble,2022-Q2,2022-04-01,11.6
+Ensemble,2022-Q3,2022-07-01,12.1
+Ensemble,2022-Q4,2022-10-01,11.7
+Ensemble,2023-Q1,2023-01-01,11.8
+Ensemble,2023-Q2,2023-04-01,12
+Ensemble,2023-Q3,2023-07-01,12.3
+Ensemble,2023-Q4,2023-10-01,12.6
+Ensemble,2024-Q1,2024-01-01,12.5
+Ensemble,2024-Q2,2024-04-01,12.9
+Ensemble,2024-Q3,2024-07-01,13
+Ensemble,2024-Q4,2024-10-01,13.6
+Ensemble,2025-Q1,2025-01-01,14
+Ensemble,2025-Q2,2025-04-01,14.1
+Ensemble,2025-Q3,2025-07-01,13.9
+Ensemble,2025-Q4,2025-10-01,13.4

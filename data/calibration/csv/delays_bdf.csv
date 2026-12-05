@@ -1,0 +1,19 @@
+indicator,value,unit,year,page,project_use
+"Délai fournisseurs moyen, entreprises hors microentreprises",50,jours d'achats,2024,p. 7,DPO de base des PME simulées
+"Délai fournisseurs moyen, microentreprises",34,jours d'achats,2024,p. 7,DPO si PME très petite
+"Délai clients, France entière (toutes entreprises)",28,jours de CA,2024,p. 17,DSO de base (approche micro)
+"Délai fournisseurs, France entière (toutes entreprises)",36,jours d'achats,2024,p. 17,DPO de base (approche micro)
+Délais clients DROM-COM zone euro,40,jours de CA,2024,p. 17,Variante géographique
+Délais fournisseurs DROM-COM zone euro,48,jours d'achats,2024,p. 17,Variante géographique
+Baisse des délais clients hors micro sur un an,-1.5,jours,2024,p. 9,Tendance pour la saisonnalité longue
+Baisse des délais fournisseurs hors micro sur un an,-1.5,jours,2024,p. 9,Tendance
+Entreprises hors micro payant leurs fournisseurs avant 60 jours,0.72,%,2024,p. 7,Part des bons payeurs
+Microentreprises payant leurs fournisseurs avant 60 jours,0.84,%,2024,p. 10,Part des bons payeurs (micro)
+PME hors micro payant leurs fournisseurs sans retard,0.73,%,2024,p. 11,Part des bons payeurs (PME)
+PME hors micro payées par leurs clients avant 60 jours,0.71,%,2024,p. 10,Part des clients ponctuels
+Grandes entreprises payées par leurs clients avant 60 jours,0.67,%,2024,p. 10,Clients grands comptes
+Grandes entreprises payant avant le délai plafond légal,0.48,%,2024,p. 7,Profil « client grand compte mauvais payeur »
+Solde commercial des microentreprises,6.7,jours de CA,2024,p. 10,Contrôle BFR
+Trésorerie perdue par les PME à cause des retards (micro 4 + PME 9),13,Md€,2024,"p. 7, 11",Chiffre de pitch
+Trésorerie que gagneraient les ETI sans retard,4,Md€,2024,p. 11,Chiffre de pitch
+Trésorerie que perdraient les grandes entreprises sans retard,-12,Md€,2024,p. 11,Chiffre de pitch

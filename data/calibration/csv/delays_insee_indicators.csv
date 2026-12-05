@@ -1,0 +1,8 @@
+indicator,value_2023,value_2024
+DSO brut des acomptes = créances / (CA TTC / 360),54.823884,55.380225
+DSO net des acomptes = (créances − acomptes reçus) / (CA TTC / 360),43.765304,43.184477
+DPO brut des acomptes = dettes fournisseurs / (achats TTC / 360),63.373433,65.620983
+DPO net des acomptes = (dettes − acomptes versés) / (achats TTC / 360),59.559326,61.18808
+Part des acomptes reçus dans le CA TTC (%),0.030718,0.033877
+Part des acomptes versés dans les achats TTC (%),0.010595,0.012314
+Ratio achats / CA,0.743737,0.732534
