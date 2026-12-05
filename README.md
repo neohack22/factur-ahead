@@ -176,6 +176,7 @@ Any source can feed them (Factur-X/CDAR files, ERP exports, bank statements), di
 ├── run_all_tests.py         # all tests in one command (PASS/FAIL)
 ├── verify_agents.py         # functional checks against injected ground truth
 ├── load_test_data.py        # loads the evaluation dataset (never on real data: it replaces the tables)
+├── make_test_data.py        # regenerates test_data/ (dummy dataset matching the data contract)
 ├── DATA_CONTRACT.md         # the two input tables the agents read
 ├── PITCH.md                 # problem, solution, pitch
 ├── sql/queries.sql          # queries to show in the ClickHouse console
@@ -230,6 +231,7 @@ Notes:
 python -m src.app init                              # create output tables (safe)
 python -m src.app check                             # check the data contract
 python load_test_data.py                            # evaluation dataset only, never on real data
+                                                    # (regenerate it with: python make_test_data.py)
 
 python -m src.app uc cash --as-of 2026-10-16        # one use case alone: cash|rejections|fraud|vat|sig|deposits
 python -m src.app backtest-rolling --n 5            # Timestral vs seasonal-naive
