@@ -361,3 +361,19 @@ def langfuse_url(trace_id: str) -> str | None:
     if not project or not trace_id or trace_id.startswith("demo"):
         return None
     return f"{langfuse_host()}/project/{project}/traces/{trace_id}"
+
+
+@st.cache_data(ttl=300)
+def real_backtests() -> pd.DataFrame | None:
+    """Real rolling backtest written by the agents (table backtests), or None if unreachable.
+
+    One row per (cut-off date, series): the LATEST result, because the backtest is re-run at each
+    workflow run and a cut-off can appear several times. Same columns as backtests() (demo), with
+    variable = cash_in / cash_out / revenue.
+    """
+    df = ch_query("SELECT cutoff, variable, any(horizon) AS horizon, "
+                  "argMax(wape_timestral, created_at) AS wape_timestral, "
+                  "argMax(wape_naive, created_at) AS wape_naive, "
+                  "argMax(coverage_q10_q90, created_at) AS coverage_q10_q90 "
+                  "FROM backtests WHERE kind = 'rolling' GROUP BY cutoff, variable ORDER BY variable, cutoff")
+    return df if df is not None and len(df) else None

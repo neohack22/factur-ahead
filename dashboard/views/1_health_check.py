@@ -1,12 +1,12 @@
 """
-Page "Health check": will cash fall below the safety threshold, and what do we do?
-
-Demo steps 1 and 4 (question -> decision with its range). Scoring: "Decision and impact".
-  - message title: when the stress scenario crosses the threshold, with the date in a pill;
-  - four tiles: risk level, breach date, lowest balance, actions waiting for a human;
-  - the balance chart: history, then the q10-q90 band of the 3 scenarios and the threshold;
-  - the six use cases at a glance, then the decision in one sentence.
-Every number is computed from data.py: nothing is typed by hand.
+Screen "Aujourd'hui / Today": will I run out of money?
+=====================================================
+For the owner of an SME, top to bottom:
+  1. one big sentence: the risk and its date (or "all good for the next 4 weeks");
+  2. what to do to avoid it, with the amounts, and a button to the actions;
+  3. a simple chart: past, likely future, a zone "if things go wrong", the red safety line;
+  4. the 6 things the agents watch, one line each.
+No technical name on this screen. Every number comes from data.py (nothing typed by hand).
 """
 
 import altair as alt
@@ -15,116 +15,86 @@ import streamlit as st
 
 import data
 import style
-from labels import t
+from labels import alert, day, money, t
 
-run = data.run()
 cash = data.cash()
 fc, hist = cash["forecast"], cash["history"]
 level = data.risk_level(cash["days_to_breach"])
-risk = style.RISK[level]
+color = style.urgency_color(level)
 actions = data.pending_actions()
+breach = cash["breach_date"]
 
-# ─── Message title (computed) ──────────────────────────────────────────────
-if cash["breach_date"] is not None:
-    line1 = f"Cash falls below the {style.word(style.eur(data.THRESHOLD), style.ORANGE)} threshold"
-    line2 = (f"in {cash['days_to_breach']} days in the low case "
-             f"{style.pill(cash['breach_date'].strftime('%d %b'), risk['text'])}")
+# ─── 1. The sentence ───────────────────────────────────────────────────────
+if breach is not None:
+    style.header(t("today_kicker"), "heart", color, t("risk_l1"),
+                 f"{t('risk_l2', threshold=money(data.THRESHOLD))} {style.pill(day(breach), color)}", "")
 else:
-    line1 = f"Cash stays above the {style.word(style.eur(data.THRESHOLD), style.GREEN)} threshold"
-    line2 = f"for the next {data.HORIZON} days, even in the low case {style.pill('no breach', style.GREEN)}"
-central_min = fc.balance_central.min()
-style.header(f"Health check · as of {run['as_of']:%d %b %Y}", "heart", risk["mark"], line1, line2,
-             f"Question asked: “{run['question']}”. In the likely case the lowest balance is "
-             f"{style.eur(central_min)}: the risk comes from late payments, not from the business.")
+    style.header(t("today_kicker"), "heart", color, t("safe_l1"),
+                 f"{t('safe_l2')} {style.pill(t('safe_pill'), style.GREEN)}", "")
 
-# ─── Decision first (P1.2): the CFO reads the risk, the money and the next step in seconds ───
-uc1 = actions[actions.use_case == "UC1"]
-gap = data.THRESHOLD - fc.balance_stress.min()
-if cash["breach_date"] is not None:
-    hook = t("hook_breach", threshold=style.eur(data.THRESHOLD), date=f"{cash['breach_date']:%d %b}")
-else:
-    hook = t("hook_safe", threshold=style.eur(data.THRESHOLD), days=data.HORIZON)
-style.box(t("decision_title"),
-          f"<b style='font-size:1.05rem'>{hook}.</b><br>"
-          f"Remind customers {' and '.join(a.split()[-1] for a in uc1.action)} "
-          f"(<b>{style.eur(uc1.amount_eur.sum())}</b> overdue) to cover the low case, "
-          f"whose gap below the line peaks at <b>{style.eur(gap)}</b>. "
-          f"In the likely case no cash action is needed: cash stays at {style.eur(central_min)} or more. "
-          f"Hold the payment to supplier S22 (IBAN change) whatever happens.",
-          color=risk["mark"], icon="bulb")
-st.page_link("views/5_actions_traces.py", label=t("go_approve", n=len(actions)), icon=":material/approval:")
-st.write("")
+# ─── 2. What to do, with the amounts (computed from the drafted actions) ──────
+remind = actions[actions.action.str.startswith("Remind")]
+block = actions[actions.action.str.startswith("Hold")]
+other = actions.drop(remind.index.union(block.index))
+parts = []
+if len(remind):
+    key = "remind_1" if len(remind) == 1 else "remind_n"
+    parts.append(t(key, n=len(remind), amount=money(remind.amount_eur.sum())))
+if len(block):
+    parts.append(t("block_n", amount=money(block.amount_eur.sum())))
+if len(other):
+    parts.append(t("other_n", n=len(other), amount=money(other.amount_eur.sum())))
+if parts:
+    todo = ", ".join(parts[:-1]) + (f" {t('and')} " if len(parts) > 1 else "") + parts[-1]
+    with st.container(border=True):
+        left, right = st.columns([4, 1], vertical_alignment="center")
+        left.markdown(f"<div style='font-size:1.1rem'><b>{t('to_avoid')}</b> {todo}.</div>", unsafe_allow_html=True)
+        if right.button(t("see_actions"), type="primary", width="stretch"):
+            st.switch_page("views/5_actions_traces.py")
 
-# ─── Four tiles ────────────────────────────────────────────────────────────
-t1, t2, t3, t4 = st.columns(4)
-with t1:
-    style.tile("Risk level", "warning", risk["mark"], risk["label"], f"ladder: {risk['rule']}")
-with t2:
-    value = cash["breach_date"].strftime("%d %b") if cash["breach_date"] is not None else "None"
-    style.tile("Breach date (low case)", "calendar", risk["mark"], value, t("low_explained"))
-with t3:
-    style.tile("Lowest balance (low case)", "wallet", style.ORANGE, style.eur(fc.balance_stress.min()),
-               f"likely {style.eur(central_min)} · high case {style.eur(fc.balance_favourable.min())}")
-with t4:
-    style.tile("Actions to approve", "user", style.VIOLET, str(len(actions)),
-               "nothing is sent automatically")
-
-st.write("")
-
-# Plain scenario names on the CFO screen (P3.11); technical names stay in the tooltips
-LIKELY, LOW = t("likely"), t("low")
-
-# ─── Balance chart: history + 3 scenarios ──────────────────────────────────
+# ─── 3. The chart, simplified ──────────────────────────────────────────────
+PAST, LIKELY, BAD = t("past"), t("likely"), t("bad")
 with st.container(border=True):
-    st.markdown(f"**Cash balance: last 90 days and next {data.HORIZON} days (Timestral: low case, likely, high case)**")
-    h = hist[["date", "balance"]].assign(series="History")
-    band = fc[["date", "balance_stress", "balance_favourable"]]
+    st.markdown(f"**{t('chart_title')}**")
     lines = pd.concat([
-        h,
+        hist[["date", "balance"]].assign(series=PAST),
         fc[["date", "balance_central"]].rename(columns={"balance_central": "balance"}).assign(series=LIKELY),
-        fc[["date", "balance_stress"]].rename(columns={"balance_stress": "balance"}).assign(series=LOW),
     ])
-    lines["tech"] = lines.series.map({LIKELY: "q50 of cash-in and cash-out", LOW: "cash-in q10, cash-out q90"}).fillna("actual")
-    colors = alt.Scale(domain=["History", LIKELY, LOW],
-                       range=[style.INK, style.BLUE, style.ORANGE])
-    x = alt.X("date:T", title=None, axis=alt.Axis(format="%d %b"))
-    area = alt.Chart(band).mark_area(color=style.tint(style.BLUE, .18)).encode(
-        x=x, y=alt.Y("balance_stress:Q", title="€"), y2="balance_favourable:Q")
-    line = alt.Chart(lines).mark_line(strokeWidth=2.4).encode(
-        x=x, y="balance:Q", color=alt.Color("series:N", scale=colors),
-        strokeDash=alt.condition(alt.datum.series == LOW, alt.value([6, 4]), alt.value([1, 0])),
-        tooltip=[alt.Tooltip("date:T", format="%d %b %Y"), "series:N", alt.Tooltip("balance:Q", format=",.0f"),
-                 alt.Tooltip("tech:N", title="technical")])
-    threshold = alt.Chart(pd.DataFrame({"y": [data.THRESHOLD]})).mark_rule(
-        color=style.ORANGE_TEXT, strokeWidth=1.5).encode(y="y:Q")
-    today = alt.Chart(pd.DataFrame({"x": [run["as_of"]]})).mark_rule(color=style.GHOST, strokeWidth=1.5).encode(x="x:T")
-    labels = []
-    if cash["breach_date"] is not None:
-        point = fc.loc[fc.date == cash["breach_date"], ["date", "balance_stress"]]
-        labels.append(alt.Chart(point).mark_point(color=style.ORANGE_TEXT, size=320, filled=True,
-                                                  stroke="white", strokeWidth=2)
-                      .encode(x="date:T", y="balance_stress:Q"))
-        note = f"{cash['breach_date']:%d %b}: below the line, up to {style.eur(gap)} short"
-        labels.append(alt.Chart(point.assign(t=note))
-                      .mark_text(dx=-12, dy=-18, align="right", fontWeight=700, fontSize=13, color=style.ORANGE_TEXT)
-                      .encode(x="date:T", y="balance_stress:Q", text="t:N"))
-    st.altair_chart(style.chart(alt.layer(area, threshold, today, line, *labels), height=330),
-                    width="stretch", theme=None)
-    style.source(f"Shaded band: from the low case to the high case. "
-                 f"Orange line: safety threshold {style.eur(data.THRESHOLD)}. Grey line: today.")
-    with st.expander("See the data"):
-        st.dataframe(fc[["date", "balance_stress", "balance_central", "balance_favourable"]].round({"balance_stress": 0, "balance_central": 0, "balance_favourable": 0}),
+    x = alt.X("date:T", title=None, axis=alt.Axis(format="%d/%m"))
+    # Zone "if things go wrong": from the likely line down to the difficult scenario
+    # The legend comes from the lines (full colours); the zone has a fixed pale orange
+    zone = alt.Chart(fc).mark_area(color=style.tint(style.ORANGE, .4)).encode(
+        x=x, y=alt.Y("balance_stress:Q", axis=style.y_axis("€")), y2="balance_central:Q",
+        tooltip=[alt.Tooltip("date:T", format="%d/%m/%Y"), alt.Tooltip("balance_stress:Q", format=",.0f", title=BAD)])
+    line = alt.Chart(lines).mark_line(strokeWidth=2.6).encode(
+        x=x, y="balance:Q", color=alt.Color("series:N", title=None, scale=alt.Scale(
+            domain=[PAST, LIKELY, BAD], range=[style.INK, style.BLUE, style.tint(style.ORANGE, .4)])),
+        tooltip=[alt.Tooltip("date:T", format="%d/%m/%Y"), alt.Tooltip("balance:Q", format=",.0f")])
+    safety = alt.Chart(pd.DataFrame({"y": [data.THRESHOLD], "t": [f"{t('safety_line')} {money(data.THRESHOLD)}"]}))
+    rule = safety.mark_rule(color=style.RED_TEXT, strokeWidth=2).encode(y="y:Q")
+    rule_txt = safety.mark_text(align="left", dx=4, dy=-8, color=style.RED_TEXT, fontWeight=700).encode(
+        x=alt.value(0), y="y:Q", text="t:N")
+    marks = [zone, rule, rule_txt, line]
+    if breach is not None:
+        point = fc.loc[fc.date == breach, ["date", "balance_stress"]]
+        marks.append(alt.Chart(point).mark_point(color=style.RED_TEXT, size=320, filled=True, stroke="white",
+                                                 strokeWidth=2).encode(x="date:T", y="balance_stress:Q"))
+        marks.append(alt.Chart(point.assign(t=t("below_note", date=day(breach))))
+                     .mark_text(dx=-12, dy=-18, align="right", fontWeight=700, fontSize=13, color=style.RED_TEXT)
+                     .encode(x="date:T", y="balance_stress:Q", text="t:N"))
+    st.altair_chart(style.chart(alt.layer(*marks), height=330), width="stretch", theme=None)
+    style.source(t("chart_note", threshold=money(data.THRESHOLD)))
+    with st.expander(t("see_figures")):
+        st.dataframe(fc[["date", "balance_stress", "balance_central", "balance_favourable"]]
+                     .round({"balance_stress": 0, "balance_central": 0, "balance_favourable": 0})
+                     .rename(columns={"balance_stress": t("bad"), "balance_central": t("likely"),
+                                      "balance_favourable": t("good")}),
                      hide_index=True, width="stretch")
 
-# ─── Six use cases at a glance ─────────────────────────────────────────────
+# ─── 4. The 6 things watched, one line each ────────────────────────────────
 with st.container(border=True):
-    st.markdown("**The six specialist agents at a glance**")
-    ucs = data.use_cases()
-    cols = st.columns(3)
-    for i, r in enumerate(ucs.itertuples()):
-        with cols[i % 3]:
-            # P2.9: severity (coloured) and category (neutral) are two separate badges
-            st.markdown(f'<div class="step" style="border-bottom:none;padding:6px 0">'
-                        f'<div>{style.severity_chip(r.level)}{style.category_chip(r.uc)}'
-                        f'<div style="font-weight:600;margin-top:4px">{r.finding}</div>'
-                        f'<div class="detail">{r.detail}</div></div></div>', unsafe_allow_html=True)
+    st.markdown(f"**{t('alerts_title')}**")
+    order = {"red": 0, "orange": 1, "yellow": 1, "green": 2}      # the most urgent first
+    for r in data.use_cases().sort_values("level", key=lambda s: s.map(order)).itertuples():
+        st.markdown(f'<div class="rule">{style.severity_chip(r.level)}{style.category_chip(r.uc)}'
+                    f'{alert(r.uc)}</div>', unsafe_allow_html=True)

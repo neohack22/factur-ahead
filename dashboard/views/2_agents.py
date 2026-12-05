@@ -51,30 +51,26 @@ def agent_line(agent: str, when, content: str) -> str:
             f'<div class="detail"><b style="color:{style.INK}">{role}</b><br>{preview}…</div></div>')
 
 
-style.header("Agents at work · live multi-agent run", "robot", style.VIOLET,
-             f"{style.word('Mistral Large 4', style.VIOLET)} delegates to 6 specialists,",
-             f"a critic checks before anything is drafted {style.pill('human approves', style.GREEN)}",
-             "Each specialist runs SQL on ClickHouse, then Timestral, and returns facts to the orchestrator.")
+style.header(t("agents_kicker"), "robot", style.VIOLET,
+             t("agents_l1", mistral=style.word("Mistral Large 4", style.VIOLET)),
+             f"{t('agents_l2')} {style.pill(t('agents_pill'), style.GREEN)}", t("agents_caption"))
 
 # P3.15: the whole pipeline in one line, before the detail
-_flow = [("Orchestrator", style.VIOLET), ("6 specialists", style.BLUE), ("critic", style.VIOLET),
-         ("drafter", style.VIOLET), ("you", style.GREEN)]
+_flow = list(zip(t("pipeline"), [style.VIOLET, style.BLUE, style.VIOLET, style.VIOLET, style.GREEN]))
 st.markdown(" <b style='color:#9A9591'>→</b> ".join(style.chip(w, c, full=True) for w, c in _flow),
             unsafe_allow_html=True)
 st.write("")
 
 # ─── Live run ──────────────────────────────────────────────────────────────
 with st.container(border=True):
-    st.markdown("**Run the agents now**")
+    st.markdown(f"**{t('run_now')}**")
     if not CAN_RUN:
-        st.info("Live runs need Timestral, installed on the team's PC only. This deployed app shows the "
-                "latest run stored in ClickHouse below.")
+        st.info(t("run_local_only"))
     else:
         c1, c2, c3 = st.columns([1, 3, 1])
-        as_of = c1.date_input("Analysis date", date(2026, 10, 16), key="as_of")
-        question = c2.text_input("Question to the orchestrator", key="question",
-                                 value="Full health check: cash, rejections, fraud, VAT, margin, deposits")
-        go = c3.button("Run the agents", type="primary", width="stretch")
+        as_of = c1.date_input(t("run_date"), date(2026, 10, 16), key="as_of")
+        question = c2.text_input(t("run_question"), key="question", value=t("run_question_default"))
+        go = c3.button(t("run_button"), type="primary", width="stretch")
         if go:
             since = data.server_now()
             log_path = Path(tempfile.gettempdir()) / "factur_ahead_live_run.log"
@@ -112,7 +108,7 @@ outs = data.ch_query(f"SELECT created_at, agent, content FROM agent_outputs WHER
 left, right = st.columns([3, 2])
 with left, st.container(border=True):
     if outs is not None and len(outs):
-        st.markdown(f"**Latest real run {real['run_id']} · as of {real['as_of']:%d %b %Y} · "
+        st.markdown(f"**{t('latest_run')} {real['run_id']} · as of {real['as_of']:%d %b %Y} · "
                     f"{real['latency_s']:.0f} s · ${real['cost_usd']:.3f}**")
         st.markdown("".join(agent_line(r.agent, r.created_at, r.content) for r in outs.itertuples()),
                     unsafe_allow_html=True)
@@ -124,7 +120,7 @@ with left, st.container(border=True):
 with right:
     critic = outs[outs.agent == "critic_agent"] if outs is not None and len(outs) else None
     with st.container(border=True):
-        st.markdown("**Critic (Mistral Small): verdict before drafting**")
+        st.markdown(f"**{t('critic_title')}**")
         if critic is not None and len(critic):
             try:
                 verdict = json.loads(critic.content.iloc[-1])
@@ -139,17 +135,15 @@ with right:
             for r in data.critic_checks().itertuples():
                 st.markdown(f'<div class="rule">{style.ico("check", style.GREEN)}{r.check}</div>',
                             unsafe_allow_html=True)
-    style.box("Guardrail", "If the critic rejects the analysis twice, the run stops with "
-              "<b>needs_human_review</b>: no action is drafted.", color=style.VIOLET, icon="shield")
-    style.box("Handoff", "The drafter writes the actions; they stay <b>awaiting approval</b> "
-              "until a human decides on the page Actions &amp; traces.", color=style.BLUE, icon="arrow")
+    style.box(t("guardrail"), t("guardrail_txt"), color=style.VIOLET, icon="shield")
+    style.box(t("handoff"), t("handoff_txt"), color=style.BLUE, icon="arrow")
 
 # ─── Cost, time and evaluation of the run (P2.10: moved here from "To approve") ───────────
 st.write("")
 shown = real or data.run()       # real run when ClickHouse answers, demo run otherwise
 left, right = st.columns([3, 2])
 with left, st.container(border=True):
-    st.markdown(f"**{t('scores_title')}** (sample values)")
+    st.markdown(f"**{t('scores_title')}** ({t('sample')})")
     for r in data.scores().itertuples():
         st.markdown(f'<div class="step"><div class="what">{r.score}</div>'
                     f'<div class="detail"><b style="color:{style.INK}">{r.value:g}</b> · {r.meaning}</div></div>',
@@ -157,11 +151,19 @@ with left, st.container(border=True):
 with right:
     t1, t2 = st.columns(2)
     with t1:
-        style.tile(t("cost"), "coins", style.BLUE, f"${shown['cost_usd']:.2f}", "per full run")
+        style.tile(t("cost"), "coins", style.BLUE, f"${shown['cost_usd']:.2f}", t("per_run"))
     with t2:
         style.tile(t("duration"), "clock", style.BLUE, f"{shown['latency_s']:.0f} s",
-                   f"{shown['n_llm_calls']} LLM calls")
+                   t("llm_calls", n=shown['n_llm_calls']))
     url = data.langfuse_url(real["trace_id"]) if real else None
     if url:
         st.write("")
         st.link_button(t("open_langfuse"), url, type="primary", width="stretch")
+
+# ─── How a forecast is made (moved here from the main screens: technical detail) ──────────
+with st.container(border=True):
+    st.markdown(f"**{t('how_made')}**")
+    with st.expander(f"1 · {t('sql_title')}"):
+        st.code(data.SQL["UC1"], language="sql", wrap_lines=True)
+    with st.expander(f"2 · {t('timestral_title')}"):
+        st.code(data.TIMESTRAL_CALL, language="python", wrap_lines=True)

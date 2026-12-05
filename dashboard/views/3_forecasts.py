@@ -1,9 +1,9 @@
 """
-Page "Cash forecast" (For the CFO): what comes in and goes out over the next 28 days, with a range.
-Scoring: "Using ClickHouse at scale" (SQL does the heavy lifting, forecasts stored).
-
-CFO wording (P3.11): low case / likely / high case on screen; q10 / q50 / q90 stay in the tooltips
-and in the technical detail (SQL and Timestral call, in expanders).
+Screen "Mon argent à venir / My money to come": how much comes in and goes out?
+==============================================================================
+For the owner of an SME: the likely amount over the next 4 weeks, with the range from
+"if things go wrong" to "if things go well", and a chart (past in black, likely in blue).
+No technical name here: how the forecast is made (SQL, model call) is on "How it works".
 """
 
 import altair as alt
@@ -12,31 +12,30 @@ import streamlit as st
 
 import data
 import style
-from labels import t
+from labels import money, t
 
-# The selector is drawn UNDER the title (P3.13) but the title depends on it: read its value
-# from session_state first (Streamlit reruns the page on every click, so it is always current).
-CFO_SERIES = ["cash_in", "cash_out", "revenue"]
-st.session_state.setdefault("series", CFO_SERIES[0])
-variable = st.session_state.get("series") or CFO_SERIES[0]   # None if the user unselects: keep a value
-label, uc, _, _ = data.SERIES[variable]
+# The selector is drawn UNDER the title but the title depends on it: read its value from
+# session_state first (Streamlit reruns the page on every click, so it is always current).
+SERIES = {"cash_in": "var_cash_in", "cash_out": "var_cash_out", "revenue": "var_revenue"}
+st.session_state.setdefault("series", "cash_in")
+variable = st.session_state.get("series") or "cash_in"   # None if the user unselects: keep a value
 df = data.forecast(variable)
 fut = df[df.kind == "forecast"]
-total_q50, total_q10, total_q90 = fut.q50.sum(), fut.q10.sum(), fut.q90.sum()
+likely, low, high = fut.q50.sum(), fut.q10.sum(), fut.q90.sum()
 
-style.header(f"Cash forecast · next {data.HORIZON} days", "chart", style.BLUE,
-             f"{style.word(label, style.BLUE)} over the next {data.HORIZON} days:",
-             f"{style.eur(total_q50)} likely {style.pill(f'{style.eur(total_q10)} to {style.eur(total_q90)}', style.BLUE)}",
-             "From the low case to the high case, forecast by Timestral. Every forecast is stored in "
-             "ClickHouse with its run, model and date.")
+style.header(t("money_kicker"), "chart", style.BLUE,
+             t("money_l1", what=style.word(t(SERIES[variable]), style.BLUE)),
+             f"{t('money_l2', amount=money(likely))} {style.pill(t('range_pill', low=money(low), high=money(high)), style.BLUE)}",
+             t("money_caption", low=money(low), high=money(high)))
 
 c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
-c1.segmented_control(t("series"), CFO_SERIES, format_func=lambda v: data.SERIES[v][0], key="series")
+c1.segmented_control(" ", list(SERIES), format_func=lambda v: t(SERIES[v]), key="series",
+                     label_visibility="collapsed")
 weekly = c2.toggle(t("weekly"), key="weekly")
 
 
 def by_week(frame: pd.DataFrame) -> pd.DataFrame:
-    """Weekly totals in blocks of 7 days counted from today (history backwards, forecast forwards),
+    """Weekly totals in blocks of 7 days counted from today (past backwards, future forwards),
     so every block is a full week: a partial week would look like a fall in activity."""
     days = (frame.date - data.AS_OF).dt.days
     block = (days - 1) // 7 if frame.kind.iloc[0] == "forecast" else -((-days) // 7) - 1
@@ -46,33 +45,19 @@ def by_week(frame: pd.DataFrame) -> pd.DataFrame:
     return out[out.n == 7].assign(kind=frame.kind.iloc[0])
 
 
-hist_df, fut_df = df[df.kind == "history"], fut
+past, future = df[df.kind == "history"], fut
 if weekly:
-    hist_df, fut_df = by_week(hist_df), by_week(fut)
+    past, future = by_week(past), by_week(fut)
 
 with st.container(border=True):
-    unit = "€ per week" if weekly else "€ per day"
-    x = alt.X("date:T", title=None, axis=alt.Axis(format="%d %b"))
-    tips = [alt.Tooltip("date:T", format="%d %b"), alt.Tooltip("q10:Q", format=",.0f", title="low case (q10)"),
-            alt.Tooltip("q50:Q", format=",.0f", title="likely (q50)"),
-            alt.Tooltip("q90:Q", format=",.0f", title="high case (q90)")]
-    band = alt.Chart(fut_df).mark_area(color=style.tint(style.BLUE, .2)).encode(x=x, y=alt.Y("q10:Q", title=unit), y2="q90:Q")
-    hist = alt.Chart(hist_df).mark_line(color=style.INK, strokeWidth=1.6).encode(
-        x=x, y="value:Q", tooltip=[alt.Tooltip("date:T", format="%d %b"), alt.Tooltip("value:Q", format=",.0f")])
-    med = alt.Chart(fut_df).mark_line(color=style.BLUE, strokeWidth=2.4).encode(x=x, y="q50:Q", tooltip=tips)
-    st.altair_chart(style.chart(alt.layer(band, hist, med), height=300), width="stretch", theme=None)
-    style.source("Black: history (SQL on ClickHouse). Blue: likely. Shaded: low case to high case."
-                  + (" Weekly band = sum of the daily ranges, a wide approximation." if weekly else ""))
-
-# P1.3: the SQL and the Timestral call sit in expanders (technical detail on demand), and a
-# card is drawn only when its text exists: never an empty box.
-sql, call = data.SQL.get(uc, data.SQL.get("UC1", "")), data.TIMESTRAL_CALL
-if sql or call:
-    with st.container(border=True):
-        st.markdown(f"**{t('how_made')}**")
-        if sql:
-            with st.expander(f"1 · {t('sql_title')}"):
-                st.code(sql, language="sql", wrap_lines=True)
-        if call:
-            with st.expander(f"2 · {t('timestral_title')}"):
-                st.code(call, language="python", wrap_lines=True)
+    x = alt.X("date:T", title=None, axis=alt.Axis(format="%d/%m"))
+    tips = [alt.Tooltip("date:T", format="%d/%m"), alt.Tooltip("q10:Q", format=",.0f", title=t("bad")),
+            alt.Tooltip("q50:Q", format=",.0f", title=t("likely")),
+            alt.Tooltip("q90:Q", format=",.0f", title=t("good"))]
+    band = alt.Chart(future).mark_area(color=style.tint(style.BLUE, .2)).encode(
+        x=x, y=alt.Y("q10:Q", axis=style.y_axis(t("per_week") if weekly else t("per_day"))), y2="q90:Q")
+    line_past = alt.Chart(past).mark_line(color=style.INK, strokeWidth=1.6).encode(
+        x=x, y="value:Q", tooltip=[alt.Tooltip("date:T", format="%d/%m"), alt.Tooltip("value:Q", format=",.0f")])
+    line_likely = alt.Chart(future).mark_line(color=style.BLUE, strokeWidth=2.4).encode(x=x, y="q50:Q", tooltip=tips)
+    st.altair_chart(style.chart(alt.layer(band, line_past, line_likely), height=300), width="stretch", theme=None)
+    style.source(t("money_note") + (t("weekly_note") if weekly else ""))

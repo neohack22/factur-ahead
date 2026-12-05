@@ -26,12 +26,18 @@ st.set_page_config(page_title="Factur-Ahead", page_icon=":material/receipt_long:
 style.apply_style()
 
 VIEWS = Path(__file__).resolve().parent / "views"  # absolute: Streamlit Cloud runs from the repo root
-# Two sections (P1.5): what the CFO uses first, then how it works (the jury / engineers view).
-# (file, label key in labels.py, Material icon), in the order of the demo
+
+# Language first: every label below depends on it (French by default, English for the jury)
+st.session_state.setdefault("lang", "fr")
+
+# Main screens: one question each, for the owner of the SME. Then "How it works" at the bottom
+# (agents, accuracy test, SQL, Langfuse) for the jury and engineers.
+# (file, label key in labels.py, Material icon). The URL comes from the file name, so it does not
+# change with the language.
 SECTIONS = {
-    "nav_cfo": [("1_health_check.py", "page_today", ":material/monitor_heart:"),
-                ("3_forecasts.py", "page_forecast", ":material/show_chart:"),
-                ("5_actions_traces.py", "page_approve", ":material/approval:")],
+    "nav_main": [("1_health_check.py", "page_today", ":material/monitor_heart:"),
+                 ("3_forecasts.py", "page_money", ":material/show_chart:"),
+                 ("5_actions_traces.py", "page_approve", ":material/approval:")],
     "nav_how": [("2_agents.py", "page_agents", ":material/smart_toy:"),
                 ("4_backtest.py", "page_accuracy", ":material/verified:")],
 }
@@ -44,11 +50,8 @@ with st.sidebar:
 navigation = st.navigation(pages)
 
 with st.sidebar:
-    # Latest REAL run when ClickHouse answers (same run as pages 2 and 5), demo run otherwise
-    real = data.latest_real_run()
-    if real:
-        style.run_card({**real, "model": "Timestral-5M"}, is_demo=False, demo_screens=data.IS_DEMO)
-    else:
-        style.run_card(data.run(), data.IS_DEMO)
+    style.run_card(data.AS_OF)       # main screens show the demo analysis: badge always visible
+    st.radio(t("lang_label"), ["fr", "en"], key="lang", horizontal=True,
+             format_func={"fr": "Français", "en": "English"}.get)
 
 navigation.run()

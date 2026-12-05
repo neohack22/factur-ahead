@@ -158,22 +158,29 @@ def chip(text: str, color: str, full: bool = False) -> str:
     return f'<span class="chip" style="background:{bg};color:{ink}">{html.escape(text)}</span>'
 
 
-# Severity (P2.9): red / amber / green are reserved for it, derived from the risk level the agents
-# computed. Dark shades so white text stays readable (>= 4.5:1).
-SEVERITY = {"red": ("sev_act", "#a32020"), "orange": ("sev_watch", "#8a6a00"),
-            "yellow": ("sev_watch", "#8a6a00"), "green": ("sev_ok", GREEN_TEXT)}
+# Urgency: the ONLY colours of the main screens (red = now, orange = watch, green = fine),
+# derived from the risk level the agents computed. Dark shades: white text stays readable (>= 4.5:1).
+RED_TEXT = "#c62828"      # clearly red (5.6:1 with white text)
+AMBER_TEXT = "#b45309"    # clearly orange, distinct from the red (5.0:1 with white text)
+URGENCY = {"red": ("sev_red", RED_TEXT), "orange": ("sev_orange", AMBER_TEXT),
+           "yellow": ("sev_orange", AMBER_TEXT), "green": ("sev_green", GREEN_TEXT)}
+
+
+def urgency_color(level: str) -> str:
+    """Text-safe colour of a risk level on the 3-colour urgency scale."""
+    return URGENCY[level][1]
 
 
 def category_chip(uc: str) -> str:
-    """Category of a finding (Cash forecast, VAT...): one neutral style, so it never reads as a severity."""
+    """Category (Trésorerie, TVA...): no colour, so it never reads as an urgency."""
     from labels import t
-    return f'<span class="chip" style="background:{TRACK};color:{INK}">{html.escape(t("cat_" + uc))}</span>'
+    return f'<span class="chip" style="background:{TRACK};color:{GREY}">{html.escape(t("cat_" + uc))}</span>'
 
 
 def severity_chip(level: str) -> str:
-    """Severity badge (Act now / Watch / OK) from the risk level: the only coloured badge."""
+    """Urgency badge (À faire maintenant / À surveiller / Tout va bien): the only coloured badge."""
     from labels import t
-    key, color = SEVERITY[level]
+    key, color = URGENCY[level]
     return chip(t(key), color, full=True)
 
 
@@ -202,21 +209,19 @@ def box(title: str, text: str, color: str = BLUE, icon: str = "bulb"):
 
 def brand():
     """Product identity, at the top of the sidebar."""
+    from labels import t
     st.markdown(f'<div class="brand"><span class="round" style="background:{BLUE};width:42px;height:42px;'
                 f'font-size:1.05rem">{ico("invoice")}</span><div><div class="name">Factur-Ahead</div>'
-                f'<div class="sub">Cash co-pilot for French SMEs</div></div></div>', unsafe_allow_html=True)
+                f'<div class="sub">{html.escape(t("brand_sub"))}</div></div></div>', unsafe_allow_html=True)
 
 
-def run_card(run: dict, is_demo: bool, demo_screens: bool = False):
-    """Reminder of the run shown: the viewer always knows which data the page is about.
-    demo_screens: the run is real but some screens still show demo data, so the tag stays visible."""
-    origin = chip("demo data", ORANGE) if is_demo else chip("ClickHouse", GREEN)
-    if demo_screens:
-        origin += chip("demo data on CFO screens", ORANGE)
-    st.markdown(f'<div class="run-card"><div class="head">RUN SHOWN</div>'
-                f'<div class="name">as of {run["as_of"]:%d %b %Y}</div>'
-                f'<div class="sub">{html.escape(run["model"])} · run {html.escape(run["run_id"])}</div>'
-                f'<div style="margin-top:6px">{origin}</div></div>', unsafe_allow_html=True)
+def run_card(as_of):
+    """Date of the analysis shown, with the "demo data" badge always visible (no technical names)."""
+    from labels import day, t
+    st.markdown(f'<div class="run-card"><div class="head">{html.escape(t("analysis_of"))}</div>'
+                f'<div class="name">{html.escape(day(as_of, year=True))}</div>'
+                f'<div style="margin-top:6px">{chip(t("demo_badge"), GREY, full=True)}</div></div>',
+                unsafe_allow_html=True)
 
 
 def source(text: str):
@@ -237,3 +242,10 @@ def chart(c: alt.Chart, height: int = 320) -> alt.Chart:
             .configure_legend(labelFont="Poppins", titleFont="Poppins", labelColor=INK, titleColor=GREY,
                               orient="top", labelFontSize=11, title=None)
             .configure_text(font="Poppins"))
+
+
+def y_axis(title: str) -> alt.Axis:
+    """Y axis with thousands written the reader's way: 120 000 in French, 120,000 in English."""
+    from labels import lang
+    expr = "replace(datum.label, /,/g, ' ')" if lang() == "fr" else "datum.label"
+    return alt.Axis(title=title, labelExpr=expr)
