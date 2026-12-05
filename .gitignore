@@ -8,3 +8,5 @@ data/*
 *.csv
 !data/calibration/csv/*.csv
 .DS_Store
+
+test_data/
