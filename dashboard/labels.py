@@ -85,6 +85,9 @@ PLAIN = {
     "en": {
         "(cash-in at q10)": "(if customers pay late)",
         "above Timestral's q99 for this supplier": "far above what this supplier usually bills",
+        "the stress-scenario gap": "the low-case gap",
+        "the stress scenario": "the low case",
+        "at the median,": "in the likely case,",
     },
 }
 

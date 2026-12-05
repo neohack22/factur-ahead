@@ -27,14 +27,14 @@ actions = data.pending_actions()
 # ─── Message title (computed) ──────────────────────────────────────────────
 if cash["breach_date"] is not None:
     line1 = f"Cash falls below the {style.word(style.eur(data.THRESHOLD), style.ORANGE)} threshold"
-    line2 = (f"in {cash['days_to_breach']} days in the stress scenario "
+    line2 = (f"in {cash['days_to_breach']} days in the low case "
              f"{style.pill(cash['breach_date'].strftime('%d %b'), risk['text'])}")
 else:
     line1 = f"Cash stays above the {style.word(style.eur(data.THRESHOLD), style.GREEN)} threshold"
-    line2 = f"for the next {data.HORIZON} days, even in the stress scenario {style.pill('no breach', style.GREEN)}"
+    line2 = f"for the next {data.HORIZON} days, even in the low case {style.pill('no breach', style.GREEN)}"
 central_min = fc.balance_central.min()
 style.header(f"Health check · as of {run['as_of']:%d %b %Y}", "heart", risk["mark"], line1, line2,
-             f"Question asked: “{run['question']}”. At the median (central scenario) the lowest balance is "
+             f"Question asked: “{run['question']}”. In the likely case the lowest balance is "
              f"{style.eur(central_min)}: the risk comes from late payments, not from the business.")
 
 # ─── Decision first (P1.2): the CFO reads the risk, the money and the next step in seconds ───
@@ -61,50 +61,56 @@ with t1:
     style.tile("Risk level", "warning", risk["mark"], risk["label"], f"ladder: {risk['rule']}")
 with t2:
     value = cash["breach_date"].strftime("%d %b") if cash["breach_date"] is not None else "None"
-    style.tile("Breach date (stress)", "calendar", risk["mark"], value,
-               "cash-in at q10, cash-out at q90")
+    style.tile("Breach date (low case)", "calendar", risk["mark"], value, t("low_explained"))
 with t3:
-    style.tile("Lowest balance (stress)", "wallet", style.ORANGE, style.eur(fc.balance_stress.min()),
-               f"central {style.eur(central_min)} · favourable {style.eur(fc.balance_favourable.min())}")
+    style.tile("Lowest balance (low case)", "wallet", style.ORANGE, style.eur(fc.balance_stress.min()),
+               f"likely {style.eur(central_min)} · high case {style.eur(fc.balance_favourable.min())}")
 with t4:
     style.tile("Actions to approve", "user", style.VIOLET, str(len(actions)),
                "nothing is sent automatically")
 
 st.write("")
 
+# Plain scenario names on the CFO screen (P3.11); technical names stay in the tooltips
+LIKELY, LOW = t("likely"), t("low")
+
 # ─── Balance chart: history + 3 scenarios ──────────────────────────────────
 with st.container(border=True):
-    st.markdown(f"**Cash balance: last 90 days and next {data.HORIZON} days (Timestral, 3 scenarios)**")
+    st.markdown(f"**Cash balance: last 90 days and next {data.HORIZON} days (Timestral: low case, likely, high case)**")
     h = hist[["date", "balance"]].assign(series="History")
     band = fc[["date", "balance_stress", "balance_favourable"]]
     lines = pd.concat([
         h,
-        fc[["date", "balance_central"]].rename(columns={"balance_central": "balance"}).assign(series="Central (q50)"),
-        fc[["date", "balance_stress"]].rename(columns={"balance_stress": "balance"}).assign(series="Stress (in q10, out q90)"),
+        fc[["date", "balance_central"]].rename(columns={"balance_central": "balance"}).assign(series=LIKELY),
+        fc[["date", "balance_stress"]].rename(columns={"balance_stress": "balance"}).assign(series=LOW),
     ])
-    colors = alt.Scale(domain=["History", "Central (q50)", "Stress (in q10, out q90)"],
+    lines["tech"] = lines.series.map({LIKELY: "q50 of cash-in and cash-out", LOW: "cash-in q10, cash-out q90"}).fillna("actual")
+    colors = alt.Scale(domain=["History", LIKELY, LOW],
                        range=[style.INK, style.BLUE, style.ORANGE])
     x = alt.X("date:T", title=None, axis=alt.Axis(format="%d %b"))
     area = alt.Chart(band).mark_area(color=style.tint(style.BLUE, .18)).encode(
         x=x, y=alt.Y("balance_stress:Q", title="€"), y2="balance_favourable:Q")
     line = alt.Chart(lines).mark_line(strokeWidth=2.4).encode(
         x=x, y="balance:Q", color=alt.Color("series:N", scale=colors),
-        strokeDash=alt.condition(alt.datum.series == "Stress (in q10, out q90)", alt.value([6, 4]), alt.value([1, 0])),
-        tooltip=[alt.Tooltip("date:T", format="%d %b %Y"), "series:N", alt.Tooltip("balance:Q", format=",.0f")])
+        strokeDash=alt.condition(alt.datum.series == LOW, alt.value([6, 4]), alt.value([1, 0])),
+        tooltip=[alt.Tooltip("date:T", format="%d %b %Y"), "series:N", alt.Tooltip("balance:Q", format=",.0f"),
+                 alt.Tooltip("tech:N", title="technical")])
     threshold = alt.Chart(pd.DataFrame({"y": [data.THRESHOLD]})).mark_rule(
         color=style.ORANGE_TEXT, strokeWidth=1.5).encode(y="y:Q")
     today = alt.Chart(pd.DataFrame({"x": [run["as_of"]]})).mark_rule(color=style.GHOST, strokeWidth=1.5).encode(x="x:T")
     labels = []
     if cash["breach_date"] is not None:
         point = fc.loc[fc.date == cash["breach_date"], ["date", "balance_stress"]]
-        labels.append(alt.Chart(point).mark_point(color=style.ORANGE_TEXT, size=90, filled=True)
+        labels.append(alt.Chart(point).mark_point(color=style.ORANGE_TEXT, size=320, filled=True,
+                                                  stroke="white", strokeWidth=2)
                       .encode(x="date:T", y="balance_stress:Q"))
-        labels.append(alt.Chart(point.assign(t=f"breach {cash['breach_date']:%d %b}"))
-                      .mark_text(dx=8, dy=-12, align="left", fontWeight=600, color=style.INK)
+        note = f"{cash['breach_date']:%d %b}: below the line, up to {style.eur(gap)} short"
+        labels.append(alt.Chart(point.assign(t=note))
+                      .mark_text(dx=-12, dy=-18, align="right", fontWeight=700, fontSize=13, color=style.ORANGE_TEXT)
                       .encode(x="date:T", y="balance_stress:Q", text="t:N"))
     st.altair_chart(style.chart(alt.layer(area, threshold, today, line, *labels), height=330),
                     width="stretch", theme=None)
-    style.source(f"Shaded band: favourable to stress scenario (q10-q90 of cash-in and cash-out). "
+    style.source(f"Shaded band: from the low case to the high case. "
                  f"Orange line: safety threshold {style.eur(data.THRESHOLD)}. Grey line: today.")
     with st.expander("See the data"):
         st.dataframe(fc[["date", "balance_stress", "balance_central", "balance_favourable"]].round({"balance_stress": 0, "balance_central": 0, "balance_favourable": 0}),

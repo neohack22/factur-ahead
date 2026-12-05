@@ -9,6 +9,7 @@ import streamlit as st
 
 import data
 import style
+from labels import t
 
 bt = data.backtests()
 wins = int((bt.wape_timestral < bt.wape_naive).sum())
@@ -16,11 +17,11 @@ summary = bt.groupby("variable", sort=False).agg(
     wape_timestral=("wape_timestral", "mean"), worst=("wape_timestral", "max"),
     wape_naive=("wape_naive", "mean"), coverage=("coverage_q10_q90", "mean")).reset_index()
 
-style.header("Backtest · unseen 28-day windows", "target", style.BLUE,
+style.header("Accuracy test · unseen 28-day windows", "target", style.BLUE,
              f"{style.word('Timestral', style.BLUE)} beats the seasonal-naive baseline",
              f"on every unseen window {style.pill(f'{wins}/{len(bt)}', style.BLUE)}",
              f"{bt.cutoff.nunique()} cut-off dates × {bt.variable.nunique()} series, horizon {data.HORIZON} days. "
-             "WAPE = total absolute error / total actual: lower is better.")
+             f"{t('wape_plain')} (total absolute error / total actual).")
 
 cols = st.columns(len(summary))
 for col, r in zip(cols, summary.itertuples()):

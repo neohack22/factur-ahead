@@ -56,6 +56,13 @@ style.header("Agents at work · live multi-agent run", "robot", style.VIOLET,
              f"a critic checks before anything is drafted {style.pill('human approves', style.GREEN)}",
              "Each specialist runs SQL on ClickHouse, then Timestral, and returns facts to the orchestrator.")
 
+# P3.15: the whole pipeline in one line, before the detail
+_flow = [("Orchestrator", style.VIOLET), ("6 specialists", style.BLUE), ("critic", style.VIOLET),
+         ("drafter", style.VIOLET), ("you", style.GREEN)]
+st.markdown(" <b style='color:#9A9591'>→</b> ".join(style.chip(w, c, full=True) for w, c in _flow),
+            unsafe_allow_html=True)
+st.write("")
+
 # ─── Live run ──────────────────────────────────────────────────────────────
 with st.container(border=True):
     st.markdown("**Run the agents now**")
