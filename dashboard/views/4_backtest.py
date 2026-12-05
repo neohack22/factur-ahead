@@ -55,6 +55,8 @@ with st.container(border=True):
         column=alt.Column("series:N", title=None, sort=list(summary.series)),
         tooltip=["series:N", "model:N", alt.Tooltip("cutoff:T", format="%d/%m/%Y"), alt.Tooltip("wape:Q", format=".2f")])
     st.altair_chart(style.chart(chart, height=240), theme=None)
+    st.markdown(f"<div style='color:{style.GREY};font-size:.9rem'>{t('naive_explained')}</div>",
+                unsafe_allow_html=True)
     style.source(t("acc_source_real") if real is not None else t("acc_source_demo"))
     with st.expander(t("see_data")):
         st.dataframe(bt.drop(columns=["win", "series"]), hide_index=True, width="stretch")

@@ -129,8 +129,10 @@ TEXT = {
         "acc_source_demo": "ClickHouse injoignable : valeurs de démonstration.",
         "acc_tile": "erreur {ts} contre {naive} pour la méthode simple · gagne {w}/{k} · "
                     "{cov} de la réalité dans la fourchette (objectif 80 %)",
-        "acc_chart": "Erreur à chaque test : {model} (bleu) contre une simple copie de la semaine passée "
-                     "(orange). Plus court = mieux.",
+        "acc_chart": "Erreur à chaque test : {model} (bleu) contre la méthode simple (orange). Plus court = mieux.",
+        "naive_explained": "Méthode simple : chaque jour est prévu identique au même jour de la semaine "
+                           "précédente (lundi prochain = lundi dernier). C'est ce qu'on ferait sans outil : "
+                           "le modèle doit faire mieux.",
         "naive": "Méthode simple",
         "honest": "Ce qui marche moins bien",
         "honest_worse": "{what} : erreur moyenne {ts} contre {naive} pour la méthode simple, le modèle ne fait pas mieux ici.",
@@ -236,7 +238,10 @@ TEXT = {
         "acc_source_demo": "ClickHouse unreachable: demo values.",
         "acc_tile": "error {ts} vs {naive} for the simple method · wins {w}/{k} · "
                     "{cov} of reality inside the range (target 80%)",
-        "acc_chart": "Error on each test: {model} (blue) vs a simple copy of last week (orange). Shorter is better.",
+        "acc_chart": "Error on each test: {model} (blue) vs the simple method (orange). Shorter is better.",
+        "naive_explained": "Simple method: each day is forecast as identical to the same weekday of the week "
+                           "before (next Monday = last Monday). It is what you would do without any tool: "
+                           "the model has to do better.",
         "naive": "Simple method",
         "honest": "What works less well",
         "honest_worse": "{what}: average error {ts} vs {naive} for the simple method, the model does not do better here.",
