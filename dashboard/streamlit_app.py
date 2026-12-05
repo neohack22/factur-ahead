@@ -41,6 +41,11 @@ with st.sidebar:
 navigation = st.navigation(pages)
 
 with st.sidebar:
-    style.run_card(data.run(), data.IS_DEMO)
+    # Latest REAL run when ClickHouse answers (same run as pages 2 and 5), demo run otherwise
+    real = data.latest_real_run()
+    if real:
+        style.run_card({**real, "model": "Timestral-5M"}, is_demo=False)
+    else:
+        style.run_card(data.run(), data.IS_DEMO)
 
 navigation.run()

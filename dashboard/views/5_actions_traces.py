@@ -9,7 +9,7 @@ import streamlit as st
 import data
 import style
 
-run = data.run()
+run = data.latest_real_run() or data.run()   # real run figures (cost, time) when ClickHouse answers
 actions = data.pending_actions()
 st.session_state.setdefault("decisions", {})        # demo: decisions kept for the session only
 decisions = st.session_state["decisions"]
@@ -20,6 +20,23 @@ style.header("Actions & traces · human in the loop", "user", style.VIOLET,
              f"nothing is sent automatically {style.pill(f'${run['cost_usd']:.2f} per run', style.BLUE)}",
              f"Run {run['run_id']}: {run['latency_s']:.0f} s, {run['n_llm_calls']} LLM calls, "
              "every agent traced in Langfuse.")
+
+# Langfuse first (demo step 5): the trace of the latest REAL run, visible without scrolling.
+# The link always points to a real run (latest row of agent_runs): a demo trace id would open nothing.
+real = data.latest_real_run()
+url = data.langfuse_url(real["trace_id"]) if real else None
+with st.container(border=True):
+    left, right = st.columns([3, 2])
+    if url:
+        left.markdown(f'**Every agent of this run is traced in Langfuse**<div class="tile-context">Run {real["run_id"]} · '
+                      f'{real["created_at"]:%d %b %H:%M} · level {real["risk_level"]} · '
+                      f'${real["cost_usd"]:.3f} · {real["latency_s"]:.0f} s · {real["n_llm_calls"]} LLM calls</div>',
+                      unsafe_allow_html=True)
+        right.link_button("Open the latest real run in Langfuse", url, type="primary", width="stretch")
+    else:
+        left.markdown("**Langfuse trace**: no real run reachable. Check the ClickHouse and Langfuse settings "
+                      "(.env locally, Secrets on Streamlit Cloud).")
+st.markdown("**Actions drafted (sample screen)**")
 
 for r in actions.itertuples():
     c = style.RISK[r.level]
@@ -59,16 +76,3 @@ with right:
         style.tile("Cost", "coins", style.BLUE, f"${run['cost_usd']:.2f}", "per full run")
     with t2:
         style.tile("Duration", "clock", style.BLUE, f"{run['latency_s']:.0f} s", f"{run['n_llm_calls']} LLM calls")
-    st.write("")
-    # The Langfuse link always points to a REAL run of the agents (latest row of agent_runs in
-    # ClickHouse): a demo trace id would open nothing. Langfuse stays the source of truth.
-    real = data.latest_real_run()
-    url = data.langfuse_url(real["trace_id"]) if real else None
-    if url:
-        st.link_button("Open the latest real run in Langfuse", url, type="primary", width="stretch")
-        st.markdown(f'<div class="tile-context" style="margin-top:6px">Run {real["run_id"]} · '
-                    f'{real["created_at"]:%d %b %H:%M} · level {real["risk_level"]} · '
-                    f'${real["cost_usd"]:.3f} · {real["latency_s"]:.0f} s</div>', unsafe_allow_html=True)
-    else:
-        style.box("Langfuse trace", "No real run reachable: check the ClickHouse and Langfuse settings "
-                  "(.env locally, Secrets on Streamlit Cloud).", color=style.ORANGE, icon="link")
