@@ -6,3 +6,5 @@ data/
 *.parquet
 *.csv
 .DS_Store
+
+test_data/
