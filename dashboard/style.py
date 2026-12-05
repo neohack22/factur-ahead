@@ -158,6 +158,25 @@ def chip(text: str, color: str, full: bool = False) -> str:
     return f'<span class="chip" style="background:{bg};color:{ink}">{html.escape(text)}</span>'
 
 
+# Severity (P2.9): red / amber / green are reserved for it, derived from the risk level the agents
+# computed. Dark shades so white text stays readable (>= 4.5:1).
+SEVERITY = {"red": ("sev_act", "#a32020"), "orange": ("sev_watch", "#8a6a00"),
+            "yellow": ("sev_watch", "#8a6a00"), "green": ("sev_ok", GREEN_TEXT)}
+
+
+def category_chip(uc: str) -> str:
+    """Category of a finding (Cash forecast, VAT...): one neutral style, so it never reads as a severity."""
+    from labels import t
+    return f'<span class="chip" style="background:{TRACK};color:{INK}">{html.escape(t("cat_" + uc))}</span>'
+
+
+def severity_chip(level: str) -> str:
+    """Severity badge (Act now / Watch / OK) from the risk level: the only coloured badge."""
+    from labels import t
+    key, color = SEVERITY[level]
+    return chip(t(key), color, full=True)
+
+
 # ─── Components ─────────────────────────────────────────────────────────────
 def header(kicker: str, icon: str, color: str, line1: str, line2: str, caption: str):
     """Page header. line1 and line2 are HTML (may contain word() and pill())."""

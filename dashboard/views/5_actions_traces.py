@@ -1,16 +1,19 @@
 """
-Page "Actions & traces": a human approves each action, and the run is traced in Langfuse
-(demo step 5). Scoring: "Observability and evaluation" + rule "nothing touches the real world
-unsupervised". Langfuse stays the source of truth: this page only links to the exact trace.
+Page "To approve" (For the CFO): a human approves each action; the run stays auditable in Langfuse.
+Scoring: rule "nothing touches the real world unsupervised" + "Observability" (audit trail link).
+
+What the CFO must get in seconds: how much money the pending actions protect, which one is urgent
+(a suspected fraud always comes first), and one click to decide. Nothing is ever sent: a decision
+is kept in st.session_state for the session only (demo).
+Run cost, duration and evaluation scores live on "Agents at work" (How it works), not here.
 """
 
 import streamlit as st
 
 import data
 import style
-from labels import t
+from labels import plain, t
 
-run = data.latest_real_run() or data.run()   # real run figures (cost, time) when ClickHouse answers
 actions = data.pending_actions()
 # Urgency order (P1.4): a suspected fraud always comes first, then the most severe, then the biggest
 actions = actions.assign(
@@ -18,70 +21,74 @@ actions = actions.assign(
     rank=actions.level.map({"red": 0, "orange": 1, "yellow": 2, "green": 3}))
 actions = actions.sort_values(["fraud", "rank", "amount_eur"], ascending=[False, True, False])
 DEBUG = str(data.setting("DEBUG", "")).lower() in ("1", "true", "yes")  # P1.1: settings help only in debug
+
 st.session_state.setdefault("decisions", {})        # demo: decisions kept for the session only
 decisions = st.session_state["decisions"]
-pending = [a for a in actions.action_id if a not in decisions]
+pending = actions[~actions.action_id.isin(list(decisions))]
 
-money = actions[actions.action_id.isin(pending)].amount_eur.sum()
-style.header("To approve · human in the loop", "user", style.VIOLET,
-             f"{style.word(t('actions_protect', n=len(pending), amount=''), style.VIOLET)}"
-             f"{style.pill(style.eur(money), style.VIOLET)}",
-             t("nothing_sent"),
+
+def decide(action_id: str, action: str, status: str):
+    """Button callback (P2.7): record the decision, then confirm it with a toast. Nothing is sent.
+    A callback runs before the rerun, so the title counter and the card update in the same click."""
+    decisions[action_id] = status
+    st.toast(t(f"toast_{status}", action=action), icon=":material/check_circle:" if status == "approved"
+             else ":material/block:")
+
+
+def preview_label(action: str) -> str:
+    """Name of the draft by what it is (P2.8), instead of the internal "drafter" word."""
+    a = action.lower()
+    key = ("preview_remind" if "remind" in a else "preview_hold" if "hold" in a
+           else "preview_reissue" if "re-issue" in a or "rejected" in a
+           else "preview_deposit" if "deposit" in a else "preview_default")
+    return t(key)
+
+
+# ─── Title: money protected by the actions still waiting (computed) ────────────
+if len(pending):
+    line1 = (f"{style.word(t('actions_protect', n=len(pending), amount=''), style.VIOLET)}"
+             f"{style.pill(style.eur(pending.amount_eur.sum()), style.VIOLET)}")
+else:
+    line1 = style.word(t("all_decided"), style.GREEN)
+style.header("To approve · human in the loop", "user", style.VIOLET, line1, t("nothing_sent"),
              "Each action was drafted by the agents and checked by the critic. You decide, the app sends nothing.")
 
-# Langfuse first (demo step 5): the trace of the latest REAL run, visible without scrolling.
-# The link always points to a real run (latest row of agent_runs): a demo trace id would open nothing.
+# ─── Audit trail: Langfuse link of the latest REAL run (a demo trace id would open nothing) ──
 real = data.latest_real_run()
 url = data.langfuse_url(real["trace_id"]) if real else None
-if url or DEBUG:
-  with st.container(border=True):
-    left, right = st.columns([3, 2])
-    if url:
-        left.markdown(f'**Every agent of this run is traced in Langfuse**<div class="tile-context">Run {real["run_id"]} · '
-                      f'{real["created_at"]:%d %b %H:%M} · level {real["risk_level"]} · '
-                      f'${real["cost_usd"]:.3f} · {real["latency_s"]:.0f} s · {real["n_llm_calls"]} LLM calls</div>',
-                      unsafe_allow_html=True)
-        right.link_button("Open the latest real run in Langfuse", url, type="primary", width="stretch")
-    elif DEBUG:  # settings help is for the team, not for the CFO or the jury
-        left.markdown(t("langfuse_missing"))
+if url:
+    with st.container(border=True):
+        left, right = st.columns([3, 2], vertical_alignment="center")
+        left.markdown(f'**{t("audit_trail")}**<div class="tile-context">Run {real["run_id"]} · '
+                      f'{real["created_at"]:%d %b %H:%M}</div>', unsafe_allow_html=True)
+        right.link_button(t("open_langfuse"), url, type="primary", width="stretch")
+elif DEBUG:  # settings help is for the team, never shown to the CFO or the jury
+    st.info(t("langfuse_missing"))
+
 st.markdown("**Actions drafted (sample screen)**")
 
+# ─── One card per action, same format everywhere (P2.6) ────────────────────────
 for r in actions.itertuples():
-    c = style.RISK[r.level]
-    fraud_tag = style.chip(t('fraud_first'), '#c62828', full=True) if r.fraud else ''
+    status = decisions.get(r.action_id)
+    faded = "opacity:.45;" if status else ""          # decided card: greyed out (P2.7)
+    tags = (style.chip(t("fraud_first"), "#a32020", full=True) if r.fraud else style.severity_chip(r.level))
     with st.container(border=True):
-        left, right = st.columns([5, 2])
+        left, right = st.columns([5, 2], vertical_alignment="center")
         with left:
-            st.markdown(f'{fraud_tag}{style.chip(r.use_case, c["mark"], full=True)}<b>{r.action}</b> · {style.eur(r.amount_eur)}'
-                        f'<div class="detail" style="color:{style.GREY};margin-top:4px">{r.why}</div>',
+            st.markdown(f'<div style="{faded}">{tags}{style.category_chip(r.use_case)}'
+                        f'<div style="font-weight:700;font-size:1.05rem;margin-top:6px">{r.action} · '
+                        f'{style.eur(r.amount_eur)}</div>'
+                        f'<div style="color:{style.GREY};margin-top:2px">{plain(r.why)}</div></div>',
                         unsafe_allow_html=True)
-            with st.expander("Draft written by the drafter"):
+            with st.expander(preview_label(r.action)):
                 st.write(r.draft)
         with right:
-            status = decisions.get(r.action_id)
             if status:
-                st.markdown(style.chip(status, style.GREEN if status == "approved" else style.ORANGE, full=True),
+                st.markdown(style.chip(t(status), style.GREEN if status == "approved" else style.GREY, full=True),
                             unsafe_allow_html=True)
             else:
-                b1, b2 = st.columns(2)
-                if b1.button("Approve", key=f"ok-{r.action_id}", type="primary"):
-                    decisions[r.action_id] = "approved"
-                    st.rerun()
-                if b2.button("Reject", key=f"no-{r.action_id}"):
-                    decisions[r.action_id] = "rejected"
-                    st.rerun()
-
-st.write("")
-left, right = st.columns([3, 2])
-with left, st.container(border=True):
-    st.markdown("**Evaluation scores of this run (sent to Langfuse)**")
-    for r in data.scores().itertuples():
-        st.markdown(f'<div class="step"><div class="what">{r.score}</div>'
-                    f'<div class="detail"><b style="color:{style.INK}">{r.value:g}</b> · {r.meaning}</div></div>',
-                    unsafe_allow_html=True)
-with right:
-    t1, t2 = st.columns(2)
-    with t1:
-        style.tile("Cost", "coins", style.BLUE, f"${run['cost_usd']:.2f}", "per full run")
-    with t2:
-        style.tile("Duration", "clock", style.BLUE, f"{run['latency_s']:.0f} s", f"{run['n_llm_calls']} LLM calls")
+                b1, b2 = st.columns(2, gap="small")  # side by side, no empty space between them
+                b1.button(t("approve"), key=f"ok-{r.action_id}", type="primary", width="stretch",
+                          on_click=decide, args=(r.action_id, r.action, "approved"))
+                b2.button(t("reject"), key=f"no-{r.action_id}", width="stretch",
+                          on_click=decide, args=(r.action_id, r.action, "rejected"))

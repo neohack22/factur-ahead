@@ -116,9 +116,9 @@ with st.container(border=True):
     ucs = data.use_cases()
     cols = st.columns(3)
     for i, r in enumerate(ucs.itertuples()):
-        c = style.RISK[r.level]
         with cols[i % 3]:
+            # P2.9: severity (coloured) and category (neutral) are two separate badges
             st.markdown(f'<div class="step" style="border-bottom:none;padding:6px 0">'
-                        f'<div>{style.chip(f"{r.uc} · {r.name}", c["mark"], full=True)}'
+                        f'<div>{style.severity_chip(r.level)}{style.category_chip(r.uc)}'
                         f'<div style="font-weight:600;margin-top:4px">{r.finding}</div>'
                         f'<div class="detail">{r.detail}</div></div></div>', unsafe_allow_html=True)

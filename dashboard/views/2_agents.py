@@ -25,6 +25,7 @@ import streamlit as st
 
 import data
 import style
+from labels import t
 
 REPO = Path(__file__).resolve().parents[2]          # factur-ahead/ (where run_workflow.py lives)
 CAN_RUN = (REPO / "run_workflow.py").exists() and importlib.util.find_spec("timestral") is not None
@@ -135,3 +136,25 @@ with right:
               "<b>needs_human_review</b>: no action is drafted.", color=style.VIOLET, icon="shield")
     style.box("Handoff", "The drafter writes the actions; they stay <b>awaiting approval</b> "
               "until a human decides on the page Actions &amp; traces.", color=style.BLUE, icon="arrow")
+
+# ─── Cost, time and evaluation of the run (P2.10: moved here from "To approve") ───────────
+st.write("")
+shown = real or data.run()       # real run when ClickHouse answers, demo run otherwise
+left, right = st.columns([3, 2])
+with left, st.container(border=True):
+    st.markdown(f"**{t('scores_title')}** (sample values)")
+    for r in data.scores().itertuples():
+        st.markdown(f'<div class="step"><div class="what">{r.score}</div>'
+                    f'<div class="detail"><b style="color:{style.INK}">{r.value:g}</b> · {r.meaning}</div></div>',
+                    unsafe_allow_html=True)
+with right:
+    t1, t2 = st.columns(2)
+    with t1:
+        style.tile(t("cost"), "coins", style.BLUE, f"${shown['cost_usd']:.2f}", "per full run")
+    with t2:
+        style.tile(t("duration"), "clock", style.BLUE, f"{shown['latency_s']:.0f} s",
+                   f"{shown['n_llm_calls']} LLM calls")
+    url = data.langfuse_url(real["trace_id"]) if real else None
+    if url:
+        st.write("")
+        st.link_button(t("open_langfuse"), url, type="primary", width="stretch")
