@@ -82,3 +82,18 @@ cycle de vie complet (déposée, rejetée, refusée, approuvée, litige, encaiss
 acomptes (type 386), avoirs (type 503), retards de paiement hétérogènes par client.
 Il n'existe pas encore de jeu public de flux d'e-factures ; le générateur est remplaçable
 par un connecteur vers une plateforme agréée sans changer le reste du code.
+
+Le synthétique est **calibré sur quatre sources réelles** (adapters dans `ingest/`) :
+
+- **FNFE-MPE / Factur-X** (GitHub) : XML de factures officiels + statuts CDAR →
+  validation du schéma et taux de rejet réels (`python -m ingest.fnfe_mpe`)
+- **Kaggle Customer Invoice Dataset** : retards de paiement et litiges B2B réels →
+  calibration des cibles (`python -m ingest.kaggle_invoices`)
+- **INPI Open Data** : comptes de résultat de PME françaises → baselines SIG
+  (VA, EBE) et seuil de trésorerie (`python -m ingest.inpi <SIREN>`)
+- **Banque de France Webstat & INSEE BDM** : saisonnalité sectorielle et défaillances →
+  covariates past/known-future pour Timestral (`python -m ingest.banque_france`)
+
+Détail du mapping : [docs/data_sources.md](docs/data_sources.md).
+Matrice des cas d'usage UC1–UC6 et priorités de démo : [docs/use_cases.md](docs/use_cases.md).
+Script de démo 5 minutes calé sur le barème : [docs/demo_script.md](docs/demo_script.md).
