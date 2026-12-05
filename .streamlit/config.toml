@@ -1,0 +1,60 @@
+# Copy of dashboard/.streamlit/config.toml for Streamlit Community Cloud, which reads the config
+# from the repository root. Used by Streamlit only: the agents' configuration (.env) is untouched.
+# Configuration of the Factur-Ahead dashboard (read when launched from the dashboard/ folder:
+#   cd dashboard ; streamlit run streamlit_app.py).
+# Kept inside dashboard/ on purpose: the agents' configuration at the repo root is not touched.
+
+[server]
+# Serves the static/ folder (fonts): the interface does not depend on Internet access,
+# so the demo works even on a slow hackathon Wi-Fi.
+enableStaticServing = true
+
+[browser]
+# No usage statistics sent to Streamlit.
+gatherUsageStats = false
+
+[client]
+# The menu is built by streamlit_app.py (st.navigation), not from file names.
+showSidebarNavigation = true
+toolbarMode = "minimal"
+
+[theme]
+# Charter infographie-storytelling: cream background, near-black ink, blue for actions.
+base = "light"
+primaryColor = "#2a78d6"
+backgroundColor = "#FAF8F5"
+secondaryBackgroundColor = "#F1EEE9"
+textColor = "#1C1C1C"
+font = "Poppins, sans-serif"
+headingFont = "Poppins, sans-serif"
+baseRadius = "medium"
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-Regular.ttf"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-Medium.ttf"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-SemiBold.ttf"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-Bold.ttf"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-ExtraBold.ttf"
+weight = 800
+
+[[theme.fontFaces]]
+family = "IconesFA"
+url = "app/static/fa-solid-900.ttf"
+weight = 900

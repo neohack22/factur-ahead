@@ -278,25 +278,53 @@ def setting(name: str, default: str | None = None) -> str | None:
     return os.getenv(name, default)
 
 
-@st.cache_data(ttl=60)
-def latest_real_run() -> dict | None:
-    """Latest run written by the agents in ClickHouse (table agent_runs), or None if unreachable.
-
-    Cached 60 s: a new run of run_workflow.py shows up within a minute without hammering
-    ClickHouse at every click. Any connection problem returns None so the page never crashes.
-    """
+@st.cache_resource
+def ch_client():
+    """One ClickHouse client for the whole app, on the SAME database as the agents
+    (CLICKHOUSE_DATABASE, e.g. factur for the x20 data). None if ClickHouse is not configured."""
     host = setting("CLICKHOUSE_HOST")
     if not host:
         return None
     try:
         import clickhouse_connect
-        client = clickhouse_connect.get_client(host=host, user=setting("CLICKHOUSE_USER", "default"),
-                                               password=setting("CLICKHOUSE_PASSWORD", ""), secure=True)
-        df = client.query_df("SELECT run_id, trace_id, created_at, as_of, risk_level, cost_usd, latency_s, "
-                             "n_llm_calls FROM agent_runs ORDER BY created_at DESC LIMIT 1")
+        return clickhouse_connect.get_client(host=host, user=setting("CLICKHOUSE_USER", "default"),
+                                             password=setting("CLICKHOUSE_PASSWORD", ""), secure=True,
+                                             database=setting("CLICKHOUSE_DATABASE", "default"))
     except Exception:
         return None
-    return df.iloc[0].to_dict() if len(df) else None
+
+
+def ch_query(sql: str) -> pd.DataFrame | None:
+    """Run a read query; None on any problem so a page never crashes during the demo."""
+    client = ch_client()
+    if client is None:
+        return None
+    try:
+        return client.query_df(sql)
+    except Exception:
+        return None
+
+
+@st.cache_data(ttl=60)
+def latest_real_run() -> dict | None:
+    """Latest run written by the agents in ClickHouse (table agent_runs), or None if unreachable.
+    Cached 60 s: a new run shows up within a minute without hammering ClickHouse at every click."""
+    df = ch_query("SELECT run_id, trace_id, created_at, as_of, question, risk_level, cost_usd, latency_s, "
+                  "n_llm_calls FROM agent_runs ORDER BY created_at DESC LIMIT 1")
+    return df.iloc[0].to_dict() if df is not None and len(df) else None
+
+
+def outputs_since(since) -> pd.DataFrame:
+    """Agent outputs written after `since` (server time): what the agents produced during a live run."""
+    df = ch_query("SELECT created_at, agent, content FROM agent_outputs "
+                  f"WHERE created_at > toDateTime('{pd.Timestamp(since):%Y-%m-%d %H:%M:%S}') ORDER BY created_at")
+    return df if df is not None else pd.DataFrame(columns=["created_at", "agent", "content"])
+
+
+def server_now():
+    """ClickHouse server clock, so 'since' compares with created_at on the same clock."""
+    df = ch_query("SELECT now() AS t")
+    return df.t.iloc[0] if df is not None else None
 
 
 @st.cache_data(ttl=3600)
