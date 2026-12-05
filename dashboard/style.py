@@ -188,9 +188,12 @@ def brand():
                 f'<div class="sub">Cash co-pilot for French SMEs</div></div></div>', unsafe_allow_html=True)
 
 
-def run_card(run: dict, is_demo: bool):
-    """Reminder of the run shown: the viewer always knows which data the page is about."""
+def run_card(run: dict, is_demo: bool, demo_screens: bool = False):
+    """Reminder of the run shown: the viewer always knows which data the page is about.
+    demo_screens: the run is real but some screens still show demo data, so the tag stays visible."""
     origin = chip("demo data", ORANGE) if is_demo else chip("ClickHouse", GREEN)
+    if demo_screens:
+        origin += chip("demo data on CFO screens", ORANGE)
     st.markdown(f'<div class="run-card"><div class="head">RUN SHOWN</div>'
                 f'<div class="name">as of {run["as_of"]:%d %b %Y}</div>'
                 f'<div class="sub">{html.escape(run["model"])} · run {html.escape(run["run_id"])}</div>'

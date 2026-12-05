@@ -8,6 +8,7 @@ import streamlit as st
 
 import data
 import style
+from labels import t
 
 labels = {k: v[0] for k, v in data.SERIES.items()}
 variable = st.selectbox("Series", list(labels), format_func=labels.get, key="series")
@@ -32,10 +33,15 @@ with st.container(border=True):
     st.altair_chart(style.chart(alt.layer(band, hist, med), height=300), width="stretch", theme=None)
     style.source("Black: history (SQL on ClickHouse). Blue: Timestral median. Shaded: q10-q90.")
 
-c1, c2 = st.columns(2)
-with c1, st.container(border=True):
-    st.markdown("**1 · SQL run by the agent on ClickHouse**")
-    st.code(data.SQL.get(uc, data.SQL["UC1"]), language="sql")
-with c2, st.container(border=True):
-    st.markdown("**2 · Timestral call on that history**")
-    st.code(data.TIMESTRAL_CALL, language="python")
+# P1.3: the SQL and the Timestral call sit in expanders (technical detail on demand), and a
+# card is drawn only when its text exists: never an empty box.
+sql, call = data.SQL.get(uc, data.SQL.get("UC1", "")), data.TIMESTRAL_CALL
+if sql or call:
+    with st.container(border=True):
+        st.markdown(f"**{t('how_made')}**")
+        if sql:
+            with st.expander(f"1 · {t('sql_title')}"):
+                st.code(sql, language="sql", wrap_lines=True)
+        if call:
+            with st.expander(f"2 · {t('timestral_title')}"):
+                st.code(call, language="python", wrap_lines=True)

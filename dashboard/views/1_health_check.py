@@ -15,6 +15,7 @@ import streamlit as st
 
 import data
 import style
+from labels import t
 
 run = data.run()
 cash = data.cash()
@@ -35,6 +36,24 @@ central_min = fc.balance_central.min()
 style.header(f"Health check · as of {run['as_of']:%d %b %Y}", "heart", risk["mark"], line1, line2,
              f"Question asked: “{run['question']}”. At the median (central scenario) the lowest balance is "
              f"{style.eur(central_min)}: the risk comes from late payments, not from the business.")
+
+# ─── Decision first (P1.2): the CFO reads the risk, the money and the next step in seconds ───
+uc1 = actions[actions.use_case == "UC1"]
+gap = data.THRESHOLD - fc.balance_stress.min()
+if cash["breach_date"] is not None:
+    hook = t("hook_breach", threshold=style.eur(data.THRESHOLD), date=f"{cash['breach_date']:%d %b}")
+else:
+    hook = t("hook_safe", threshold=style.eur(data.THRESHOLD), days=data.HORIZON)
+style.box(t("decision_title"),
+          f"<b style='font-size:1.05rem'>{hook}.</b><br>"
+          f"Remind customers {' and '.join(a.split()[-1] for a in uc1.action)} "
+          f"(<b>{style.eur(uc1.amount_eur.sum())}</b> overdue) to cover the low case, "
+          f"whose gap below the line peaks at <b>{style.eur(gap)}</b>. "
+          f"In the likely case no cash action is needed: cash stays at {style.eur(central_min)} or more. "
+          f"Hold the payment to supplier S22 (IBAN change) whatever happens.",
+          color=risk["mark"], icon="bulb")
+st.page_link("views/5_actions_traces.py", label=t("go_approve", n=len(actions)), icon=":material/approval:")
+st.write("")
 
 # ─── Four tiles ────────────────────────────────────────────────────────────
 t1, t2, t3, t4 = st.columns(4)
@@ -103,15 +122,3 @@ with st.container(border=True):
                         f'<div>{style.chip(f"{r.uc} · {r.name}", c["mark"], full=True)}'
                         f'<div style="font-weight:600;margin-top:4px">{r.finding}</div>'
                         f'<div class="detail">{r.detail}</div></div></div>', unsafe_allow_html=True)
-
-# ─── Decision (what the orchestrator recommends) ───────────────────────────
-uc1 = actions[actions.use_case == "UC1"]
-gap = data.THRESHOLD - fc.balance_stress.min()
-style.box("Decision proposed to the CFO",
-          f"Remind customers {' and '.join(a.split()[-1] for a in uc1.action)} "
-          f"(<b>{style.eur(uc1.amount_eur.sum())}</b> overdue) to cover the stress scenario, "
-          f"whose gap below the threshold peaks at <b>{style.eur(gap)}</b>. "
-          f"At the median (q50) no cash action is needed: cash stays at {style.eur(central_min)} or more. "
-          f"Hold the payment to supplier S22 (IBAN change) whatever the scenario. "
-          f"<br><span style='color:{style.GREY}'>Every action waits for a human on the page Actions &amp; traces.</span>",
-          color=risk["mark"], icon="bulb")
