@@ -56,7 +56,8 @@ def _remote():
     import clickhouse_connect
     return clickhouse_connect.get_client(
         host=os.environ["CLICKHOUSE_HOST"], user=os.getenv("CLICKHOUSE_USER", "default"),
-        password=os.environ["CLICKHOUSE_PASSWORD"], secure=True)
+        password=os.environ["CLICKHOUSE_PASSWORD"], secure=True,
+        database=os.getenv("CLICKHOUSE_DATABASE", "default"))  # target database (default = previous behaviour)
 
 
 @lru_cache
