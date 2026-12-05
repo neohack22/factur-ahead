@@ -187,7 +187,8 @@ Any source can feed them (Factur-X/CDAR files, ERP exports, bank statements), di
     ├── usecases.py          # the 6 use cases: SQL + Timestral
     ├── agents.py            # orchestrator, specialist agents, critic, drafter, Langfuse
     ├── evaluation.py        # rolling backtest and holdout vs seasonal-naive
-    └── app.py               # CLI (init, check, uc, backtest-rolling, holdout, ask, approve)
+    ├── app.py               # CLI (init, check, uc, backtest-rolling, holdout, ask, approve)
+    └── ui.py                # Gradio UI: live run, forecast bands, approval gate, backtest, alerts
 ```
 
 ## 9. Setup
@@ -236,8 +237,17 @@ python -m src.app ask --as-of 2026-10-16 "Full health check: cash, rejections, f
 python -m src.app approve                           # human approval (sandbox)
 python -m src.app holdout                           # ONCE, at the end
 
+python -m src.ui                                    # Gradio UI on http://127.0.0.1:7860
+SHARE=1 python -m src.ui                            # same UI with a public link (Colab-friendly)
+
 python run_workflow.py --as-of 2026-10-16 --holdout # everything, for the demo
 ```
+
+The UI (`src/ui.py`, Gradio) is the one screen for the five-minute demo, in demo order: risk badge
+(green/yellow/orange/red) with cost, latency and the Langfuse trace link of the last run → live multi-agent
+run (question + as_of → decision with q10-q90 ranges and per-use-case detail) → Timestral forecast bands
+(q10/q50/q90, read back from `forecasts`) → human approval gate on `pending_actions` → measured backtest vs
+seasonal-naive → alerts (fraud, rejections, anomalies).
 
 ## 11. Testing and verification
 
