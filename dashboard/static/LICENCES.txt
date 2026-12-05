@@ -1,0 +1,9 @@
+Polices fournies avec l'application (servies localement : l'interface fonctionne sans Internet).
+
+Poppins (Regular, Medium, SemiBold, Bold, ExtraBold)
+  Indian Type Foundry, licence SIL Open Font License 1.1
+  https://fonts.google.com/specimen/Poppins  -  https://openfontlicense.org
+
+fa-solid-900.ttf : Font Awesome Free 6 (style Solid)
+  Fonts Awesome, police sous licence SIL OFL 1.1, icônes sous licence CC BY 4.0
+  https://fontawesome.com/license/free
