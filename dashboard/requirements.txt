@@ -4,8 +4,8 @@
 # Versions pinned to the ones tested locally.
 streamlit==1.68.0
 altair==6.3.0
-pandas==3.1.2
-numpy==2.5.5
+pandas>=2.2,<4
+numpy>=1.26,<3
 # Read the latest real run (agent_runs) and build the Langfuse link
 clickhouse-connect==1.14.0
 python-dotenv==1.2.4
