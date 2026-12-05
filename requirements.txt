@@ -1,7 +1,6 @@
 numpy>=1.26
 pandas>=2.1
 torch>=2.4
-timestral @ git+https://github.com/mistralai/timestral.git
 mistralai>=1.0
 langfuse>=2.50
 clickhouse-connect>=0.7

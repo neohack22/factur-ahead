@@ -10,13 +10,52 @@ Then: critic (Mistral Small) must approve before the drafter (Mistral Small) wri
 which wait for a human (rule 5). Every step is traced in Langfuse; every output lands in ClickHouse."""
 import json, time, uuid
 import pandas as pd
-from mistralai import Mistral
+try:
+    from mistralai import Mistral
+except ImportError:
+    from mistralai.client import Mistral
 from langfuse import observe, get_client
 from . import config, db, usecases as U
 
 mistral = Mistral(api_key=config.MISTRAL_API_KEY)
 lf = get_client()
 RUN = {}
+
+
+# ------------------------------------------------------------------ Langfuse, compatible across SDK versions
+def _call(names, *args, **kw):
+    for n in names:
+        fn = getattr(lf, n, None)
+        if fn:
+            try:
+                return fn(*args, **kw)
+            except TypeError:
+                continue
+    return None
+
+
+def trace_id():
+    return _call(["get_current_trace_id"]) or ""
+
+
+def update_trace(**kw):
+    _call(["update_current_trace", "update_current_span"], **kw)
+
+
+def update_generation(**kw):
+    if _call(["update_current_generation"], **kw) is None:
+        _call(["update_current_span"], output=kw.get("output"),
+              metadata={"model": kw.get("model"), "usage": kw.get("usage_details"), "cost": kw.get("cost_details")})
+
+
+def score(name, value, comment=None):
+    kw = {"name": name, "value": value}
+    if comment:
+        kw["comment"] = comment
+    if _call(["score_current_trace"], **kw) is None:
+        tid = trace_id()
+        if tid:
+            _call(["create_score"], trace_id=tid, **kw)
 
 
 # ------------------------------------------------------------------ LLM call (traced, with cost)
@@ -32,7 +71,7 @@ def llm(model: str, messages: list, tools: list | None = None, json_mode=False):
     p_in, p_out = ((config.PRICE_LARGE_IN, config.PRICE_LARGE_OUT) if model == config.LARGE_MODEL
                    else (config.PRICE_SMALL_IN, config.PRICE_SMALL_OUT))
     c_in, c_out = u.prompt_tokens * p_in / 1e6, u.completion_tokens * p_out / 1e6
-    lf.update_current_generation(model=model, input=messages, output=resp.choices[0].message.content,
+    update_generation(model=model, input=messages, output=text_of(resp.choices[0].message.content),
                                  usage_details={"input": u.prompt_tokens, "output": u.completion_tokens},
                                  cost_details={"input": c_in, "output": c_out})
     RUN["cost"] = RUN.get("cost", 0) + c_in + c_out
@@ -40,9 +79,26 @@ def llm(model: str, messages: list, tools: list | None = None, json_mode=False):
     return resp.choices[0].message
 
 
+def text_of(content) -> str:
+    """Mistral reasoning models return a list of chunks (thinking + text): keep only the text."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    out = []
+    for ch in content:
+        kind = getattr(ch, "type", None) or (ch.get("type") if isinstance(ch, dict) else None)
+        if kind == "thinking" or type(ch).__name__ == "ThinkChunk":
+            continue
+        txt = getattr(ch, "text", None) if not isinstance(ch, dict) else ch.get("text")
+        if txt:
+            out.append(txt)
+    return "".join(out)
+
+
 def log_output(agent: str, content):
     db.insert_df("agent_outputs", pd.DataFrame([{
-        "run_id": RUN.get("run_id", ""), "trace_id": lf.get_current_trace_id() or "", "agent": agent,
+        "run_id": RUN.get("run_id", ""), "trace_id": trace_id(), "agent": agent,
         "content": content if isinstance(content, str) else json.dumps(content, default=str, ensure_ascii=False)}]))
 
 
@@ -92,7 +148,7 @@ def critic_agent(analysis: str) -> dict:
          "notes -> margin/EBITDA) must not be mixed up, fraud alerts must lead to holding payment pending human "
          "verification, not to accusations. Answer JSON: {\"ok\": bool, \"concerns\": [str]}."},
         {"role": "user", "content": analysis}], json_mode=True)
-    out = json.loads(msg.content)
+    out = json.loads(text_of(msg.content))
     RUN["critic_ok"] = bool(out.get("ok"))
     log_output("critic_agent", out)
     return out
@@ -105,11 +161,11 @@ def drafter_agent(level: str, items: list, context: str) -> dict:
          "{\"actions\": [{\"use_case\": \"uc1..uc6\", \"action_type\": \"payment_reminder|fix_invoice_data|"
          "escalate_platform|hold_supplier_payment|callback_supplier|provision_vat|renegotiate_supplier|"
          "issue_deposit_invoice_386|correct_final_invoice|deposit_credit_note_503|defer_supplier|factoring|"
-         "credit_line\", \"target\": str, \"amount_eur\": number, \"draft\": str}]}. Drafts are never sent "
+         "credit_line\", \"target\": str, \"amount_eur\": number, \"draft\": str}]}. At most 8 actions: the most valuable ones. Drafts are never sent "
          "automatically; a human approves each one."},
         {"role": "user", "content": json.dumps({"level": level, "items": items, "context": context},
                                                 default=str, ensure_ascii=False)}], json_mode=True)
-    actions = json.loads(msg.content).get("actions", [])
+    actions = json.loads(text_of(msg.content)).get("actions", [])[:8]
     rows = [{"action_id": uuid.uuid4().hex[:12], "run_id": RUN["run_id"], "use_case": str(a.get("use_case", "")),
              "level": level, "action_type": a.get("action_type", ""), "target": str(a.get("target", "")),
              "draft": f"[{a.get('amount_eur', '')} EUR] {a.get('draft', '')}", "status": "awaiting_approval"}
@@ -135,7 +191,7 @@ IMPL.update(critic_agent=critic_agent, drafter_agent=drafter_agent)
 
 SYSTEM = """You orchestrate Factur-Ahead, a co-pilot that turns French mandatory e-invoicing data into early warnings
 and costed decisions for an SME. Plan which specialist agents the question needs (for a general health check: all
-six), call them, then decide.
+six, called ALL IN ONE STEP as parallel tool calls), call them, then decide.
 Rules:
 - Every number about the future comes from the specialist agents (Timestral). Never invent figures.
 - Risk level = cash_agent rule_level (stress scenario: low cash-in, high cash-out).
@@ -157,16 +213,16 @@ def run(question: str, as_of: str, max_steps: int = 14) -> dict:
     RUN.clear()
     RUN.update(run_id=uuid.uuid4().hex[:12], cost=0.0, calls=0, rule_level="", critic_ok=False, critic_rejections=0)
     t0 = time.time()
-    lf.update_current_trace(name="factur-ahead", metadata={"as_of": as_of, "run_id": RUN["run_id"]})
+    update_trace(name="factur-ahead", metadata={"as_of": as_of, "run_id": RUN["run_id"]})
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"as_of = {as_of}. {question}"}]
     final = None
     for _ in range(max_steps):
         msg = llm(config.LARGE_MODEL, messages, tools=TOOLS)
         calls = msg.tool_calls or []
         if not calls:
-            final = msg.content or ""
+            final = text_of(msg.content)
             break
-        messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [
+        messages.append({"role": "assistant", "content": text_of(msg.content), "tool_calls": [
             {"id": c.id, "type": "function", "function": {"name": c.function.name, "arguments":
              c.function.arguments if isinstance(c.function.arguments, str) else json.dumps(c.function.arguments)}}
             for c in calls]})
@@ -199,17 +255,17 @@ def run(question: str, as_of: str, max_steps: int = 14) -> dict:
     log_output("orchestrator", decision)
 
     # scored evaluations + cost per run
-    lf.score_current_trace(name="level_matches_rule", value=float(decision.get("risk_level") == RUN["rule_level"]),
+    score("level_matches_rule", float(decision.get("risk_level") == RUN["rule_level"]),
                            comment=f"agent={decision.get('risk_level')} rule={RUN['rule_level']}")
-    lf.score_current_trace(name="mentions_uncertainty", value=float(bool(decision.get("uncertainty"))))
-    lf.score_current_trace(name="stopped_for_human", value=float(decision.get("risk_level") == "needs_human_review"))
-    lf.score_current_trace(name="use_cases_covered", value=float(len(RUN.get("results", {}))))
+    score("mentions_uncertainty", float(bool(decision.get("uncertainty"))))
+    score("stopped_for_human", float(decision.get("risk_level") == "needs_human_review"))
+    score("use_cases_covered", float(len(RUN.get("results", {}))))
     if "fraud_recall" in RUN:
-        lf.score_current_trace(name="fraud_recall", value=float(RUN["fraud_recall"]))
-    lf.score_current_trace(name="cost_usd", value=round(RUN["cost"], 6))
+        score("fraud_recall", float(RUN["fraud_recall"]))
+    score("cost_usd", round(RUN["cost"], 6))
     db.insert_df("agent_runs", pd.DataFrame([{
-        "run_id": RUN["run_id"], "trace_id": lf.get_current_trace_id() or "", "as_of": pd.Timestamp(as_of),
+        "run_id": RUN["run_id"], "trace_id": trace_id(), "as_of": pd.Timestamp(as_of),
         "question": question, "risk_level": str(decision.get("risk_level")), "rule_level": RUN["rule_level"],
         "cost_usd": RUN["cost"], "latency_s": time.time() - t0, "n_llm_calls": RUN["calls"]}]))
     return {"run_id": RUN["run_id"], "decision": decision, "cost_usd": round(RUN["cost"], 5),
-            "latency_s": round(time.time() - t0, 1), "trace_id": lf.get_current_trace_id()}
+            "latency_s": round(time.time() - t0, 1), "trace_id": trace_id()}

@@ -28,8 +28,8 @@ def _alerts(rows, as_of, use_case, run_id):
         df.insert(0, "as_of", pd.Timestamp(as_of))
         df.insert(0, "run_id", run_id)
         for c, d in [("invoice_id", ""), ("amount_eur", 0.0), ("score", 0.0), ("evidence", "")]:
-            if c not in df:
-                df[c] = d
+            df[c] = df[c].fillna(d) if c in df else d
+        df["target"] = df["target"].astype(str)
         db.insert_df("alerts", df[["run_id", "as_of", "use_case", "alert_type", "target", "invoice_id",
                                    "amount_eur", "score", "evidence"]])
 
