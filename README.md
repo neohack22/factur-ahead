@@ -20,21 +20,32 @@ transforme ce flux en alerte anticipée et en décision chiffrée.
 
 ## Architecture
 
+Un agent spécialiste par cas d'usage ; chaque agent suit le même schéma :
+SQL sur ClickHouse → prévision Timestral (q10 / q50 / q90) → faits.
+L'orchestrateur planifie, combine et fixe le niveau de risque ; le Critic vérifie ;
+un humain approuve. **Règle : tout nombre sur le futur vient de Timestral.**
+
 ```
-                         ┌────────────────────────────┐
-   question / trigger ──▶│  Orchestrator (Large 4)    │
-                         └──────┬─────────────────────┘
-             ┌──────────────┬───┴────────┬─────────────┐
-             ▼              ▼            ▼             ▼
-        Data agent    Forecast agent  Critic       Drafter
-        (SQL, hist.)  (Timestral)   (cohérence)  (action + mail)
-             │              │            │             │
-             └──────────────┴─────┬──────┴─────────────┘
-                                  ▼
-                    ClickHouse (données, prévisions, sorties)
-                    Langfuse  (traces, evals, coût par run)
-                                  ▼
-                        Validation humaine (DAF)
+   question / trigger (ou « full health check » : UC1→UC5)
+                        │
+              ┌─────────▼──────────┐
+              │ ORCHESTRATOR       │  planifie · combine les faits
+              │ Mistral Large 4    │  risque : vert / jaune >21 j /
+              └──┬───┬───┬───┬───┬──┘  orange 7–21 j / rouge <7 j
+     ┌───────────┘   │   │   │   └──────────┐
+     ▼               ▼   ▼   ▼              ▼
+  cash_agent   rejection  fraud  vat    sig
+   (UC1)        _agent    _agent _agent _agent
+   solde q10/   taux par  doublons TVA   SIG vs
+   q50/q90,     PA, cash  IBAN,   col./  baseline
+   breach,      bloqué    4σ      déd.   INPI
+     │               │    │        │      │
+     └───────────────┴──┬─┴────────┴──────┘
+                        ▼
+          ClickHouse (données, prévisions, sorties)
+          Langfuse   (traces, evals, coût par run)
+                        ▼
+            Validation humaine (DAF) → prescription
 ```
 
 ## Installation
@@ -60,8 +71,9 @@ python -m synth.generate
 # 2. Backtest (fenêtres jamais vues par le modèle)
 python -m backtest.backtest
 
-# 3. Une question complète, du plan à la prescription validée
+# 3. Une question, ou le full health check UC1→UC5
 python -m app.demo "Faut-il s'inquiéter pour la trésorerie des 4 prochaines semaines ?"
+python -m app.demo --full
 ```
 
 ## Conformité aux règles du hackathon

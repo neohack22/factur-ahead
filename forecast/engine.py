@@ -44,10 +44,16 @@ class TimestralEngine:
         self.model_size = model_size or os.getenv("TIMESTRAL_MODEL", "209m")
         self.forecaster = TimestralForecaster.from_pretrained(MODEL_REPOS[self.model_size])
 
-    def forecast(self, series: pd.DataFrame, scheduled: np.ndarray) -> dict[str, dict[str, np.ndarray]]:
-        """Retourne {serie: {q10, q50, q90}} sur l'horizon."""
+    def forecast(self, series: pd.DataFrame, scheduled: np.ndarray,
+                 variates: list[str] | None = None) -> dict[str, dict[str, np.ndarray]]:
+        """Retourne {serie: {q10, q50, q90}} sur l'horizon.
+
+        Les variates listées sont prévues conjointement ; en passer une seule
+        équivaut à une prévision univariée (agents rejet, TVA...).
+        """
+        variates = variates or SERIES
         context = np.stack(
-            [np.log1p(series[name].to_numpy(dtype=np.float64)) for name in SERIES]
+            [np.log1p(series[name].to_numpy(dtype=np.float64)) for name in variates]
         )[np.newaxis]  # (1, V, T)
 
         horizon = HORIZON
@@ -60,7 +66,7 @@ class TimestralEngine:
 
         fc = self.forecaster.forecast(context, prediction_length=horizon, known_covariates=known)
         out: dict[str, dict[str, np.ndarray]] = {}
-        for v, name in enumerate(SERIES):
+        for v, name in enumerate(variates):
             q = lambda level: np.expm1(fc.quantile(level)[0, v])  # noqa: E731
             out[name] = {"q10": q(0.1), "q50": q(0.5), "q90": q(0.9)}
         return out
@@ -88,7 +94,7 @@ def project_balance(opening: float, q10_cash_in: np.ndarray, scheduled_out: np.n
         level, label = 1, "vert"
     elif breach_day > 21:
         level, label = 2, "jaune"
-    elif breach_day > 8:
+    elif breach_day >= 7:
         level, label = 3, "orange"
     else:
         level, label = 4, "rouge"

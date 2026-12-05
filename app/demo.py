@@ -1,6 +1,7 @@
 """Point d'entrée démo : du plan de l'orchestrateur à la prescription validée.
 
     python -m app.demo "Faut-il s'inquiéter pour la trésorerie des 4 prochaines semaines ?"
+    python -m app.demo --full          # full health check : UC1 à UC5
 """
 
 from __future__ import annotations
@@ -14,11 +15,13 @@ load_dotenv()
 
 
 def main() -> None:
-    question = " ".join(sys.argv[1:]) or "Faut-il s'inquiéter pour la trésorerie des 4 prochaines semaines ?"
+    args = [a for a in sys.argv[1:] if a != "--full"]
+    full = "--full" in sys.argv
+    question = " ".join(args) or "Faut-il s'inquiéter pour la trésorerie des 4 prochaines semaines ?"
 
     from agents.orchestrator import Orchestrator
 
-    result = Orchestrator().run(question)
+    result = Orchestrator().run(question, use_cases=[] if full else None)
 
     print("\n=== 1. Question ===")
     print(question)
@@ -27,18 +30,18 @@ def main() -> None:
     for i, step in enumerate(result["plan"], 1):
         print(f"  {i}. {step}")
 
-    print("\n=== 3. Données (SQL ClickHouse) ===")
-    for fact in result["data"]["facts"]:
-        print(f"  - {fact}")
+    print("\n=== 3. Résumé par cas d'usage ===")
+    for uc, summary in result["use_case_summaries"].items():
+        print(f"  {uc}: {summary}")
 
-    fc = result["forecast"]
-    print(f"\n=== 4. Prévision Timestral-{fc['model_size']} à {fc['horizon']} j (encaissements) ===")
-    for i, r in enumerate(fc["stored"][fc["stored"].series_name == "cash_in"].itertuples()):
+    cash = result["cash"]
+    print(f"\n=== 4. Prévision Timestral-{cash['model_size']} à {cash['horizon']} j (encaissements) ===")
+    for i, r in enumerate(cash["stored"][cash["stored"].series_name == "cash_in"].itertuples()):
         print(f"  J+{i + 1:>2}: q10 {r.q10:>9,.0f} | q50 {r.q50:>9,.0f} | q90 {r.q90:>9,.0f}")
 
-    risk = fc["risk"]
+    risk = cash["risk"]
     badge = {1: "🟢 vert", 2: "🟡 jaune", 3: "🟠 orange", 4: "🔴 rouge"}[risk["level"]]
-    print(f"\n    Risque trésorerie : {badge}")
+    print(f"\n    Risque (scénario stress q10) : {badge}")
     if risk["breach_day"]:
         breach_date = result["data"]["series"].day.max() + timedelta(days=risk["breach_day"])
         print(f"    Seuil franchi vers J+{risk['breach_day']} ({breach_date.date()}), "

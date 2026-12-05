@@ -1,4 +1,9 @@
-"""Orchestrator (Mistral Large 4) : planifie, délègue, décide — l'humain approuve."""
+"""Orchestrator (Mistral Large 4) : planifie les agents, combine leurs faits,
+fixe le niveau de risque et fait prescrire — l'humain approuve.
+
+Niveau de risque, échelle du scénario de stress (q10) :
+    vert : pas de franchissement — jaune : > 21 j — orange : 7–21 j — rouge : < 7 j.
+"""
 
 from __future__ import annotations
 
@@ -7,18 +12,21 @@ import uuid
 
 import clickhouse_connect
 
+from .cash_agent import CashAgent
 from .critic import CriticAgent
 from .data_agent import DataAgent
 from .drafter import Drafter
-from .forecast_agent import ForecastAgent
+from .specialists import FraudAgent, RejectionAgent, SigAgent, VatAgent
 from .tracing import flush, observed, trace
+
+AGENTS = {"UC2": RejectionAgent, "UC3": FraudAgent, "UC4": VatAgent, "UC5": SigAgent}
 
 
 class Orchestrator:
     def __init__(self):
         self.ch = clickhouse_connect.get_client()
         self.data_agent = DataAgent(self.ch)
-        self.forecast_agent = ForecastAgent(
+        self.cash_agent = CashAgent(
             self.ch,
             opening_balance=float(self.ch.query_df(
                 "SELECT opening_balance FROM factur.cash_balance ORDER BY day DESC LIMIT 1"
@@ -29,37 +37,51 @@ class Orchestrator:
         self.drafter = Drafter()
 
     @observed("orchestrator")
-    def run(self, question: str, approve: bool = False) -> dict:
+    def run(self, question: str, use_cases: list[str] | None = None,
+            approve: bool = False) -> dict:
+        """use_cases=None -> UC1 seul ; ['UC2','UC4',...] -> sélection ; [] -> full health check."""
         run_id = uuid.uuid4().hex[:12]
+        selected = list(AGENTS.keys()) if use_cases == [] else (use_cases or [])
 
         with trace("step_1_plan", run_id=run_id):
             plan = [
                 "data_agent: historique et balance âgée (SQL)",
-                "forecast_agent: Timestral q10/q50/q90 à 28 j + projection du solde",
+                "cash_agent (UC1): Timestral q10/q50/q90 à 28 j + solde stress/central/favorable",
+            ] + [f"{uc} agent" for uc in selected] + [
                 "critic: cohérence des chiffres et fraîcheur de la donnée",
-                "drafter: action proportionnée + message, validation humaine",
+                "drafter: actions proportionnées + messages, validation humaine",
             ]
 
         with trace("step_2_data", run_id=run_id):
             data = self.data_agent.run()
 
-        with trace("step_3_forecast", run_id=run_id):
-            fc = self.forecast_agent.run(data)
+        with trace("step_3_cash", run_id=run_id):
+            cash = self.cash_agent.run(data)
 
-        with trace("step_4_critic", run_id=run_id):
-            critique = self.critic.run(data, fc["forecast"], fc["risk"])
+        with trace("step_4_specialists", run_id=run_id):
+            summaries = {"UC1": cash["risk"]["label"] + " — " + "; ".join(data["facts"])}
+            specialist_facts = []
+            for uc in selected:
+                out = AGENTS[uc](self.ch).run(data)
+                summaries[uc] = " ; ".join(out["facts"])
+                specialist_facts.extend(out["facts"])
+            data["facts"] = data["facts"] + specialist_facts
 
-        result = {"run_id": run_id, "plan": plan, "data": data, "forecast": fc,
-                  "critic": critique, "prescription": None, "approved": False}
+        with trace("step_5_critic", run_id=run_id):
+            critique = self.critic.run(data, cash["forecast"], cash["risk"])
+
+        result = {"run_id": run_id, "plan": plan, "data": data, "cash": cash,
+                  "critic": critique, "use_case_summaries": summaries,
+                  "prescription": None, "approved": False}
         if not critique["ok"]:
             result["blocked"] = critique["notes"]
             flush()
             return result
 
-        with trace("step_5_prescribe", run_id=run_id):
-            prescription = self.drafter.run(question, data, fc, fc["risk"])
+        with trace("step_6_prescribe", run_id=run_id):
+            prescription = self.drafter.run(question, data, cash, cash["risk"])
 
-        self._store(run_id, fc["risk"], prescription)
+        self._store(run_id, cash["risk"], prescription)
         result["prescription"] = prescription
 
         if approve:

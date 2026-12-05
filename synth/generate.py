@@ -20,7 +20,43 @@ RNG = np.random.default_rng(42)
 SECTORS = ["services", "industrie", "commerce", "BTP", "conseil"]
 VAT_RATE = 0.20
 
+PLATFORMS = ["PA-ChorusPro", "PA-PDP-A", "PA-PDP-B", "PA-PDP-C"]
+PLATFORM_WEIGHTS = [0.40, 0.30, 0.20, 0.10]
+PA_FAILURE_RATE = {"PA-ChorusPro": 0.02, "PA-PDP-A": 0.05, "PA-PDP-B": 0.09, "PA-PDP-C": 0.14}
+REJECTION_REASONS = ["SIRET clos", "mention manquante", "format invalide", "doublon", "SIRET inconnu"]
+
 STATUS_IDS = {"deposee": 1, "rejetee": 2, "refusee": 3, "approuvee": 4, "litige": 5, "encaissee": 6}
+
+
+def _suppliers(days: pd.DatetimeIndex, end: date, n: int = 8) -> tuple[pd.DataFrame, pd.DataFrame]:
+    suppliers = pd.DataFrame({
+        "supplier_id": [f"S{i:03d}" for i in range(n)],
+        "name": [f"Fournisseur {i:02d}" for i in range(n)],
+        "iban": [f"FR76{RNG.integers(10**11, 10**12)}" for i in range(n)],
+    })
+    rows: list[dict] = []
+    for day, rate in zip(days, _daily_rate(days)):
+        for _ in range(max(RNG.poisson(1.2), 0)):
+            sid = suppliers.supplier_id[RNG.integers(n)]
+            amount_ht = float(RNG.lognormal(np.log(6000), 0.7))
+            outlier = RNG.random() < 0.01
+            if outlier:
+                amount_ht *= RNG.uniform(6, 14)
+            invoice_id = f"SUP-{uuid.uuid4().hex[:10].upper()}"
+            rows.append(dict(
+                invoice_id=invoice_id, supplier_id=sid,
+                amount_ht=round(amount_ht, 2), vat_amount=round(amount_ht * VAT_RATE, 2),
+                amount_ttc=round(amount_ht * (1 + VAT_RATE), 2),
+                iban=suppliers.set_index("supplier_id").iban[sid],
+                received_date=day.date(), due_date=day.date() + timedelta(days=30),
+                is_duplicate=0))
+            if RNG.random() < 0.015:  # doublon soumis deux fois
+                rows.append({**rows[-1],
+                             "invoice_id": f"SUP-{uuid.uuid4().hex[:10].upper()}",
+                             "is_duplicate": 1})
+            if outlier:  # changement d'IBAN suspect sur la facture atypique
+                rows[-1]["iban"] = f"FR76{RNG.integers(10**11, 10**12)}"
+    return suppliers, pd.DataFrame(rows)
 
 
 def _clients(n: int = 40) -> pd.DataFrame:
@@ -64,18 +100,24 @@ def generate(end: date | None = None, n_days: int = 730) -> dict[str, pd.DataFra
             invoice_id = f"INV-{uuid.uuid4().hex[:10].upper()}"
             issued = day.date()
             due = issued + timedelta(days=30)
+            platform = PLATFORMS[RNG.choice(len(PLATFORMS), p=PLATFORM_WEIGHTS)]
             invoices.append(
                 dict(invoice_id=invoice_id, client_id=cid, doc_type=doc_type,
                      amount_ht=round(amount_ht, 2), vat_rate=VAT_RATE,
                      amount_ttc=round(amount_ht * (1 + VAT_RATE), 2),
-                     issued_date=issued, due_date=due, corrected_by="")
+                     issued_date=issued, due_date=due, corrected_by="",
+                     platform=platform, rejection_reason="")
             )
             events.append(dict(event_time=pd.Timestamp(issued) + pd.Timedelta(hours=9),
                                invoice_id=invoice_id, status="deposee"))
 
             # rejet / refus plateforme, puis redépôt
             roll = RNG.random()
-            if roll < 0.04:
+            if roll < PA_FAILURE_RATE[platform]:
+                reason = REJECTION_REASONS[RNG.integers(len(REJECTION_REASONS))]
+                for inv in invoices:
+                    if inv["invoice_id"] == invoice_id:
+                        inv["rejection_reason"] = reason
                 events.append(dict(event_time=pd.Timestamp(issued) + pd.Timedelta(hours=14),
                                    invoice_id=invoice_id, status="rejetee"))
                 events.append(dict(event_time=pd.Timestamp(issued) + pd.Timedelta(days=2, hours=9),
@@ -108,15 +150,17 @@ def generate(end: date | None = None, n_days: int = 730) -> dict[str, pd.DataFra
     opening = 250_000.0
     balance = pd.DataFrame({"day": [end], "opening_balance": [opening]})
 
+    suppliers, supplier_invoices = _suppliers(days, end)
     return {"clients": clients, "invoices": invoices_df,
-            "invoice_events": events_df, "cash_balance": balance}
+            "invoice_events": events_df, "cash_balance": balance,
+            "suppliers": suppliers, "supplier_invoices": supplier_invoices}
 
 
 def write_clickhouse(frames: dict[str, pd.DataFrame]) -> None:
     import clickhouse_connect
 
     client = clickhouse_connect.get_client()
-    for sql_file in ("sql/001_schema.sql", "sql/002_views.sql"):
+    for sql_file in ("sql/001_schema.sql", "sql/002_views.sql", "sql/003_use_cases.sql"):
         for stmt in open(sql_file).read().split(";"):
             if stmt.strip():
                 client.command(stmt)
@@ -127,6 +171,8 @@ def write_clickhouse(frames: dict[str, pd.DataFrame]) -> None:
     events["status"] = events["status"].map(STATUS_IDS)
     client.insert_df("factur.invoice_events", events)
     client.insert_df("factur.cash_balance", frames["cash_balance"])
+    client.insert_df("factur.suppliers", frames["suppliers"])
+    client.insert_df("factur.supplier_invoices", frames["supplier_invoices"])
     print("ClickHouse factur.* rempli.")
 
 
