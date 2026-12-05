@@ -52,10 +52,14 @@ def main() -> None:
         return
 
     p = result["prescription"]
+    ev = result.get("evaluation", {})
     print("\n=== 5. Prescription (Mistral Large 4) ===")
     print(f"  Action    : {p['action']}")
     print(f"  Impact    : {p['impact_eur']:,.0f} €")
     print(f"  Raisoning : {p['reasoning']}")
+    if ev:
+        print(f"  Eval      : règles {ev['rule_score']:.0f}/100, "
+              f"juge LLM {ev['judge_score']:.1f}/5 — {ev['verdict']}")
     print(f"\n  Brouillon prêt à envoyer :\n  ---\n{p['draft']}\n  ---")
 
     answer = input("\nApprouver l'envoi (DAF) ? [o/N] ").strip().lower()

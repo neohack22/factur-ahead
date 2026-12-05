@@ -7,6 +7,7 @@ Niveau de risque, échelle du scénario de stress (q10) :
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 
@@ -16,6 +17,7 @@ from .cash_agent import CashAgent
 from .critic import CriticAgent
 from .data_agent import DataAgent
 from .drafter import Drafter
+from .eval import PrescriptionEval
 from .specialists import FraudAgent, RejectionAgent, SigAgent, VatAgent
 from .tracing import flush, observed, trace
 
@@ -34,6 +36,7 @@ class Orchestrator:
             safety_threshold=float(os.getenv("CASH_SAFETY_THRESHOLD", 80_000)),
         )
         self.critic = CriticAgent()
+        self.eval = PrescriptionEval()
         self.drafter = Drafter()
 
     @observed("orchestrator")
@@ -84,6 +87,11 @@ class Orchestrator:
         self._store(run_id, cash["risk"], prescription)
         result["prescription"] = prescription
 
+        with trace("step_7_eval", run_id=run_id):
+            evaluation = self.eval.run(run_id, cash["risk"], prescription)
+            self._store_eval(run_id, evaluation)
+        result["evaluation"] = evaluation
+
         if approve:
             result["approved"] = True
             self.ch.command(
@@ -92,6 +100,14 @@ class Orchestrator:
             )
         flush()
         return result
+
+    def _store_eval(self, run_id, evaluation: dict) -> None:
+        self.ch.insert("factur.eval_scores", [[
+            run_id, None, evaluation["rule_score"], evaluation["judge_score"],
+            json.dumps(evaluation["rule_checks"], ensure_ascii=False),
+            evaluation["verdict"],
+        ]], column_names=["run_id", "created_at", "rule_score", "judge_score",
+                          "checks", "verdict"])
 
     def _store(self, run_id, risk, prescription: dict) -> None:
         self.ch.insert("factur.prescriptions", [[

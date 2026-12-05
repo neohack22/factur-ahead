@@ -160,7 +160,8 @@ def write_clickhouse(frames: dict[str, pd.DataFrame]) -> None:
     import clickhouse_connect
 
     client = clickhouse_connect.get_client()
-    for sql_file in ("sql/001_schema.sql", "sql/002_views.sql", "sql/003_use_cases.sql"):
+    for sql_file in ("sql/001_schema.sql", "sql/002_views.sql", "sql/003_use_cases.sql",
+                     "sql/004_eval.sql"):
         for stmt in open(sql_file).read().split(";"):
             if stmt.strip():
                 client.command(stmt)
